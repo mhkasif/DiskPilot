@@ -21,6 +21,7 @@ import { renderDuplicatesPanel } from './duplicates.js';
 import { renderJunkPanel } from './junk.js';
 import { renderFileTypesPanel } from './filetypes.js';
 import { renderTop100Panel, renderForgottenPanel } from './toplist.js';
+import { renderSnapshotsPanel } from './snapshots.js';
 
 async function init() {
   loadSettings();
@@ -89,6 +90,7 @@ function setupToolsMenu() {
       case 'filetypes':  renderFileTypesPanel();  break;
       case 'top100':     renderTop100Panel();     break;
       case 'forgotten':  renderForgottenPanel();  break;
+      case 'snapshots':  renderSnapshotsPanel();  break;
     }
   });
 }

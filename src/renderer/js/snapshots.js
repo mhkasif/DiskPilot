@@ -1,4 +1,5 @@
 import { S } from './state.js';
+import { panelTitle } from './toolIcons.js';
 import { el } from './elements.js';
 import { fmt, fmtDate } from './format.js';
 import { flattenTree, chunkCount, sliceChunk, rebuildTree, countNodes } from './treeTransfer.js';
@@ -11,7 +12,7 @@ export async function renderSnapshotsPanel() {
   el.featurePanel.innerHTML = `
     <div class="panel-header">
       <div>
-        <div class="panel-header-title">📸 Scan Snapshots &amp; Growth Diffing</div>
+        ${panelTitle('snapshots', 'Scan Snapshots &amp; Growth Diffing')}
         <div class="panel-header-subtitle">Save scan snapshots over time and compare storage growth</div>
       </div>
       <div class="panel-actions">

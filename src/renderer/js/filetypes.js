@@ -1,4 +1,5 @@
 import { S } from './state.js';
+import { panelTitle } from './toolIcons.js';
 import { el } from './elements.js';
 import { fmt } from './format.js';
 import { walkFiles } from './treewalk.js';
@@ -8,7 +9,7 @@ export function renderFileTypesPanel() {
   if (!S.tree) {
     el.featurePanel.innerHTML = `
       <div class="panel-header">
-        <div class="panel-header-title">📊 File Type Breakdown</div>
+        ${panelTitle('filetypes', 'File Type Breakdown')}
       </div>
       <div class="panel-body">
         <div class="panel-card" style="padding:24px; text-align:center;">
@@ -40,7 +41,7 @@ export function renderFileTypesPanel() {
   el.featurePanel.innerHTML = `
     <div class="panel-header">
       <div>
-        <div class="panel-header-title">📊 File Type Breakdown</div>
+        ${panelTitle('filetypes', 'File Type Breakdown')}
         <div class="panel-header-subtitle">Distribution of disk space across file formats</div>
       </div>
       <div class="panel-actions">

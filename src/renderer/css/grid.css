@@ -2,9 +2,9 @@
 :root {
   --col-bar    : 160px;
   --col-size   : 86px;
-  --col-alloc  : 86px;
-  --col-files  : 70px;
-  --col-folders: 70px;
+  --col-alloc  : 100px;
+  --col-files  : 74px;
+  --col-folders: 84px;
   --col-mtime  : 138px;
 }
 
@@ -19,7 +19,7 @@
   position: relative;
   display: flex; align-items: center; padding: 0 8px;
   font-size: 11px; font-weight: 600; color: var(--text2);
-  text-transform: uppercase; letter-spacing: .4px;
+  text-transform: uppercase; letter-spacing: .3px;
   border-right: 1px solid var(--border);
   white-space: nowrap; overflow: hidden;
 }

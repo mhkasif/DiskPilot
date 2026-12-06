@@ -1,4 +1,5 @@
 import { S, findNode } from './state.js';
+import { panelTitle } from './toolIcons.js';
 import { el } from './elements.js';
 import { fmt, fmtDate } from './format.js';
 import { collectFiles } from './treewalk.js';
@@ -12,7 +13,7 @@ export function renderTop100Panel() {
   if (!S.tree) {
     el.featurePanel.innerHTML = `
       <div class="panel-header">
-        <div class="panel-header-title">🏆 Top 100 Largest Files</div>
+        ${panelTitle('top100', 'Top 100 Largest Files')}
       </div>
       <div class="panel-body">
         <div class="panel-card" style="padding:24px; text-align:center;">
@@ -30,7 +31,7 @@ export function renderTop100Panel() {
   el.featurePanel.innerHTML = `
     <div class="panel-header">
       <div>
-        <div class="panel-header-title">🏆 Top 100 Largest Files</div>
+        ${panelTitle('top100', 'Top 100 Largest Files')}
         <div class="panel-header-subtitle">The biggest space consumers across your scanned files</div>
       </div>
       <div class="panel-actions">
@@ -95,7 +96,7 @@ export function renderForgottenPanel() {
   if (!S.tree) {
     el.featurePanel.innerHTML = `
       <div class="panel-header">
-        <div class="panel-header-title">🕒 Forgotten Files</div>
+        ${panelTitle('forgotten', 'Forgotten Files')}
       </div>
       <div class="panel-body">
         <div class="panel-card" style="padding:24px; text-align:center;">
@@ -122,7 +123,7 @@ export function renderForgottenPanel() {
   el.featurePanel.innerHTML = `
     <div class="panel-header">
       <div>
-        <div class="panel-header-title">🕒 Forgotten Files</div>
+        ${panelTitle('forgotten', 'Forgotten Files')}
         <div class="panel-header-subtitle">Large files that haven't been accessed or modified in a long time</div>
       </div>
       <div class="panel-actions">

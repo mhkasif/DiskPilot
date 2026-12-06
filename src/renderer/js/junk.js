@@ -1,4 +1,5 @@
 import { S } from './state.js';
+import { panelTitle } from './toolIcons.js';
 import { el } from './elements.js';
 import { fmt } from './format.js';
 import { removeFromTree } from './fileops.js';
@@ -13,7 +14,7 @@ export async function renderJunkPanel() {
   el.featurePanel.innerHTML = `
     <div class="panel-header">
       <div>
-        <div class="panel-header-title">🧹 Developer &amp; System Junk Sweeper</div>
+        ${panelTitle('junk', 'Developer &amp; System Junk Sweeper')}
         <div class="panel-header-subtitle">Clean project build artifacts, package manager caches, and log files</div>
       </div>
       <div class="panel-actions">
