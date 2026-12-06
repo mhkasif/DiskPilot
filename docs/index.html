@@ -8,7 +8,16 @@
   <meta name="keywords" content="disk space analyzer, disk usage analyzer, free up disk space, storage analyzer mac, windows disk space analyzer, linux disk usage, duplicate file finder, treemap, large file finder, clean node_modules, TreeSize alternative, WinDirStat alternative, DaisyDisk alternative" />
   <meta name="author" content="Haseeb (MHKASIF)" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <meta name="theme-color" content="#fbfbfd" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <script>
+    (function () {
+      var pref = 'auto'; try { pref = localStorage.getItem('dp-theme') || 'auto'; } catch (e) {}
+      var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="canonical" href="https://mhkasif.github.io/DiskPilot/" />
   <link rel="me" href="https://github.com/mhkasif" />
   <link rel="me" href="https://www.linkedin.com/in/mhkasif97/" />
@@ -56,7 +65,7 @@
         "applicationCategory": "UtilitiesApplication",
         "applicationSubCategory": "Disk space analyzer",
         "operatingSystem": "macOS 11+, Windows 10+, Linux",
-        "softwareVersion": "2.1.4",
+        "softwareVersion": "2.1.5",
         "isAccessibleForFree": true,
         "license": "https://opensource.org/licenses/MIT",
         "downloadUrl": "https://github.com/mhkasif/DiskPilot/releases/latest",
@@ -124,10 +133,7 @@
   </script>
 
   <script type="importmap">
-  { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  } }
+  { "imports": { "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.mjs" } }
   </script>
 </head>
 <body>
@@ -141,6 +147,7 @@
     <symbol id="i-treemap" viewBox="0 0 24 24"><rect x="3" y="3" width="9" height="12" rx="2" fill="currentColor" opacity=".85"/><rect x="14" y="3" width="7" height="6" rx="2" fill="currentColor" opacity=".6"/><rect x="14" y="11" width="7" height="10" rx="2" fill="currentColor" opacity=".4"/><rect x="3" y="17" width="9" height="4" rx="2" fill="currentColor" opacity=".3"/></symbol>
     <symbol id="i-bars" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="2" fill="currentColor" opacity=".85"/><rect x="3" y="10" width="13" height="4" rx="2" fill="currentColor" opacity=".6"/><rect x="3" y="16" width="8" height="4" rx="2" fill="currentColor" opacity=".4"/></symbol>
     <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 12V2.5A9.5 9.5 0 0 1 20.9 15.3Z" fill="currentColor" opacity=".85"/><path d="M12 12l8.9 3.3A9.5 9.5 0 0 1 3.5 16.2Z" fill="currentColor" opacity=".55"/><path d="M12 12 3.5 16.2A9.5 9.5 0 0 1 12 2.5Z" fill="currentColor" opacity=".3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-dup" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></g></symbol>
     <symbol id="i-broom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5M17 7l-6 6M6.5 11.5l6 6L9 21H3v-6zM5 4v3M3.5 5.5h3"/></g></symbol>
@@ -171,7 +178,8 @@
       <a class="hide-sm" href="#features">Features</a>
       <a class="hide-sm" href="#tools">Tools</a>
       <a class="hide-sm" href="#faq">FAQ</a>
-      <a href="blog/">Blog</a>
+      <a class="hide-xs-nav" href="blog/">Blog</a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode"><svg class="t-sun"><use href="#i-sun"/></svg><svg class="t-moon"><use href="#i-moon"/></svg></button>
       <a class="nav-gh" href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener" aria-label="DiskPilot on GitHub"><svg><use href="#i-github"/></svg></a>
       <a class="btn btn-primary btn-sm" href="#download">Download</a>
     </nav>
@@ -181,8 +189,20 @@
 <main>
 
 <!-- ══════════ HERO ══════════ -->
-<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap">
+<section class="hero has-bg" aria-labelledby="hero-title">
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-dots" data-speed="0.12"></div>
+    <div class="bg-shape" style="left:5%;top:120px;width:68px" data-speed="0.38"><svg viewBox="0 0 64 64" style="animation-duration:9s"><defs><linearGradient id="g-coral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset="1" stop-color="#ff5a4e"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="16" fill="url(#g-coral)"/><rect x="14" y="14" width="18" height="36" rx="5" fill="#fff" opacity=".35"/><rect x="36" y="14" width="14" height="16" rx="5" fill="#fff" opacity=".25"/></svg></div>
+    <div class="bg-shape" style="right:7%;top:96px;width:96px" data-speed="0.22"><svg viewBox="0 0 100 100" style="animation-duration:11s;animation-delay:-3s"><circle cx="50" cy="50" r="40" fill="none" stroke="#2f7cf6" stroke-width="10" stroke-dasharray="150 101" stroke-linecap="round" opacity=".85"/><circle cx="50" cy="50" r="40" fill="none" stroke="#2fbf71" stroke-width="10" stroke-dasharray="60 191" stroke-dashoffset="-160" stroke-linecap="round" opacity=".85"/></svg></div>
+    <div class="bg-shape" style="left:11%;top:430px;width:78px" data-speed="0.55"><svg viewBox="0 0 64 52" style="animation-duration:10s;animation-delay:-5s"><path d="M4 10a6 6 0 0 1 6-6h14l6 6h24a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#ffae33"/><path d="M4 18h56v24a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#ffc266"/></svg></div>
+    <div class="bg-shape" style="right:12%;top:400px;width:58px" data-speed="0.48"><svg viewBox="0 0 48 60" style="animation-duration:8s;animation-delay:-2s"><path d="M6 2h24l14 14v36a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill="#9b5cff"/><path d="M30 2v10a4 4 0 0 0 4 4h10" fill="#c4a1ff"/><rect x="9" y="30" width="24" height="4" rx="2" fill="#fff" opacity=".6"/><rect x="9" y="39" width="16" height="4" rx="2" fill="#fff" opacity=".45"/></svg></div>
+    <div class="bg-shape hide-sm" style="right:24%;top:210px;width:34px" data-speed="0.7"><svg viewBox="0 0 40 40" style="animation-duration:7s"><path d="M20 20V2a18 18 0 0 1 17.1 23.6Z" fill="#2fbf71"/><path d="M20 20 37.1 25.6A18 18 0 1 1 20 2Z" fill="#2fbf71" opacity=".35"/></svg></div>
+    <div class="bg-shape hide-sm" style="left:23%;top:250px;width:22px" data-speed="0.85"><svg viewBox="0 0 24 24" style="animation-duration:6s;animation-delay:-1s"><path d="M12 1.5c.8 5.2 4.3 8.7 9.5 9.5v2c-5.2.8-8.7 4.3-9.5 9.5h-2C9.2 17.3 5.7 13.8.5 13v-2C5.7 10.2 9.2 6.7 10 1.5z" fill="#ff4fa0"/></svg></div>
+    <div class="bg-shape hide-sm" style="right:3%;top:600px;width:84px" data-speed="0.3"><svg viewBox="0 0 80 80" style="animation-duration:12s;animation-delay:-6s"><rect x="6" y="6" width="68" height="68" rx="18" fill="none" stroke="#14b8c4" stroke-width="3" stroke-dasharray="6 8"/></svg></div>
+    <div class="bg-shape hide-sm" style="left:3%;top:700px;width:120px" data-speed="0.18"><svg viewBox="0 0 120 120" style="animation-duration:14s"><g fill="#2f7cf6" opacity=".35"><circle cx="60" cy="10" r="3"/><circle cx="95" cy="25" r="3"/><circle cx="110" cy="60" r="3"/><circle cx="95" cy="95" r="3"/><circle cx="60" cy="110" r="3"/><circle cx="25" cy="95" r="3"/><circle cx="10" cy="60" r="3"/><circle cx="25" cy="25" r="3"/></g></svg></div>
+  </div>
+
+  <div class="wrap" data-hero-fade>
     <div class="eyebrow">
       <span class="dots" aria-hidden="true"><i style="background:var(--c-coral)"></i><i style="background:var(--c-amber)"></i><i style="background:var(--c-blue)"></i><i style="background:var(--c-green)"></i></span>
       Free &amp; open source<span class="hide-xs"> · macOS · Windows · Linux</span>
@@ -193,48 +213,83 @@
       <a class="btn btn-primary" id="hero-dl" href="#download"><svg><use href="#i-download"/></svg><span>Download free</span></a>
       <a class="btn btn-ghost" href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener"><svg><use href="#i-github"/></svg>View source</a>
     </div>
-    <p class="hero-meta"><span>Version <span data-version>2.1.4</span></span><span>MIT License</span><span>Apple Silicon &amp; Intel</span></p>
+    <p class="hero-meta"><span>Version <span data-version>2.1.5</span></span><span>MIT License</span><span>Apple Silicon &amp; Intel</span></p>
   </div>
 
-  <div class="stage" id="stage" aria-label="Interactive 3D treemap of a scanned home folder: Movies, Developer, Downloads, Photos, Documents and Music, with block height showing size" role="img">
-    <div class="stage-fallback" aria-hidden="true">
-      <svg viewBox="0 0 760 360" style="transform:perspective(900px) rotateX(52deg) rotateZ(-28deg)">
-        <g rx="10">
-          <rect x="0" y="0" width="230" height="360" rx="12" fill="#ff5a4e"/>
-          <rect x="238" y="0" width="226" height="360" rx="12" fill="#ffae33"/>
-          <rect x="472" y="0" width="288" height="128" rx="12" fill="#2f7cf6"/>
-          <rect x="472" y="136" width="288" height="110" rx="12" fill="#2fbf71"/>
-          <rect x="472" y="254" width="150" height="106" rx="12" fill="#9b5cff"/>
-          <rect x="630" y="254" width="130" height="106" rx="12" fill="#ff4fa0"/>
-        </g>
-      </svg>
-    </div>
-    <div class="stage-tip" id="stage-tip"></div>
-    <div class="stage-hint"><svg><use href="#i-eye"/></svg>Hover the blocks · drag to rotate</div>
-  </div>
-</section>
-
-<!-- ══════════ PRODUCT ══════════ -->
-<section class="product" aria-label="DiskPilot app screenshots">
-  <div class="wrap">
-    <div class="seg-wrap">
+  <!-- Product visual: real app window + floating cards (parallax) -->
+  <div class="wrap hero-visual" aria-label="DiskPilot app screenshots">
+    <div class="seg-row">
       <div class="seg" role="tablist" aria-label="Choose a view">
-        <button role="tab" aria-selected="true" data-shot="light-tree" data-cap="Tree view — every folder sorted by size, with size bars, allocated size, file and folder counts."><svg><use href="#i-tree"/></svg>Tree</button>
-        <button role="tab" aria-selected="false" data-shot="light-treemap" data-cap="Treemap — a squarified map of your disk. Click any block to drill in."><svg><use href="#i-treemap"/></svg>Treemap</button>
-        <button role="tab" aria-selected="false" data-shot="light-bar" data-cap="Bar chart — the biggest items in the current folder, ranked."><svg><use href="#i-bars"/></svg>Bars</button>
-        <button role="tab" aria-selected="false" data-shot="light-pie" data-cap="Pie chart — each item's share of the folder at a glance."><svg><use href="#i-pie"/></svg>Pie</button>
-        <button role="tab" aria-selected="false" data-shot="dark-tree" data-dark="1" data-cap="Dark mode — follows your system, or pick Light or Dark yourself."><svg><use href="#i-moon"/></svg>Dark</button>
+        <button role="tab" aria-selected="true" data-view="tree" data-cap="Tree view — every folder sorted by size, with size bars, allocated size, file and folder counts."><svg><use href="#i-tree"/></svg>Tree</button>
+        <button role="tab" aria-selected="false" data-view="treemap" data-cap="Treemap — a squarified map of your disk. Click any block to drill in."><svg><use href="#i-treemap"/></svg>Treemap</button>
+        <button role="tab" aria-selected="false" data-view="bar" data-cap="Bar chart — the biggest items in the current folder, ranked."><svg><use href="#i-bars"/></svg>Bars</button>
+        <button role="tab" aria-selected="false" data-view="pie" data-cap="Pie chart — each item's share of the folder at a glance."><svg><use href="#i-pie"/></svg>Pie</button>
+      </div>
+      <div class="seg seg-theme" role="group" aria-label="App appearance">
+        <button type="button" data-app-theme="light" aria-pressed="true" aria-label="Show light mode"><svg><use href="#i-sun"/></svg><span>Light</span></button>
+        <button type="button" data-app-theme="dark" aria-pressed="false" aria-label="Show dark mode"><svg><use href="#i-moon"/></svg><span>Dark</span></button>
       </div>
     </div>
-    <div class="window reveal" id="product-window">
-      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>DiskPilot</span></div>
-      <div class="window-screen" id="product-screen">
-        <img class="on" src="img/light-tree.webp" width="1600" height="981" alt="DiskPilot tree view listing folders sorted by size with colored size bars" fetchpriority="high" data-key="light-tree" />
+
+    <div class="hv-stage">
+      <div class="hv-window" data-tilt>
+        <div class="window" id="product-window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>DiskPilot</span></div>
+          <div class="window-screen" id="product-screen">
+            <img class="on" src="img/light-tree.webp" width="1600" height="981" alt="DiskPilot tree view listing folders sorted by size with colored size bars" fetchpriority="high" data-key="light-tree" />
+          </div>
+        </div>
+      </div>
+
+      <div class="fc fc-scan" data-speed="-0.12" aria-hidden="true">
+        <div class="fc-in">
+          <div class="fc-row"><span class="fc-ico" style="background:linear-gradient(135deg,#2f7cf6,#5b9dff)"><svg><use href="#i-scan"/></svg></span><div><b>Scanning…</b><small>/Users/alex/Developer</small></div></div>
+          <div class="fc-bar"><i></i></div>
+          <div class="fc-meta"><span>41.8 GB</span><span>1.6 GB/s</span><span>~9 s left</span></div>
+        </div>
+      </div>
+
+      <div class="fc fc-donut" data-speed="-0.22" aria-hidden="true">
+        <div class="fc-in">
+          <svg viewBox="0 0 120 120" class="donut">
+            <circle cx="60" cy="60" r="46" fill="none" stroke="var(--track)" stroke-width="16"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#ff5a4e" stroke-width="16" stroke-dasharray="73 289" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#ffae33" stroke-width="16" stroke-dasharray="71 289" stroke-dashoffset="-73" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#2f7cf6" stroke-width="16" stroke-dasharray="40 289" stroke-dashoffset="-144" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#2fbf71" stroke-width="16" stroke-dasharray="39 289" stroke-dashoffset="-184" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#9b5cff" stroke-width="16" stroke-dasharray="36 289" stroke-dashoffset="-223" transform="rotate(-90 60 60)"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#ff4fa0" stroke-width="16" stroke-dasharray="30 289" stroke-dashoffset="-259" transform="rotate(-90 60 60)"/>
+            <text x="60" y="58" text-anchor="middle" class="donut-v">2.13 GB</text>
+            <text x="60" y="74" text-anchor="middle" class="donut-l">scanned</text>
+          </svg>
+          <ul class="legend">
+            <li><i style="background:#ff5a4e"></i>Movies<span>543 MB</span></li>
+            <li><i style="background:#ffae33"></i>Developer<span>530 MB</span></li>
+            <li><i style="background:#2f7cf6"></i>Downloads<span>296 MB</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fc fc-dup" data-speed="-0.3" aria-hidden="true">
+        <div class="fc-in">
+          <div class="fc-row"><span class="fc-ico" style="background:linear-gradient(135deg,#ff4fa0,#9b5cff)"><svg><use href="#i-dup"/></svg></span><div><b>3 duplicate groups</b><small>40 MB you can reclaim</small></div></div>
+        </div>
+      </div>
+
+      <div class="fc fc-junk" data-speed="-0.18" aria-hidden="true">
+        <div class="fc-in">
+          <div class="fc-row"><span class="fc-ico" style="background:linear-gradient(135deg,#14b8c4,#2fbf71)"><svg><use href="#i-broom"/></svg></span><div><b>node_modules</b><small>154.9 MB · build artifact</small></div><span class="fc-check"></span></div>
+        </div>
       </div>
     </div>
     <p class="product-caption" id="product-caption" aria-live="polite">Tree view — every folder sorted by size, with size bars, allocated size, file and folder counts.</p>
+  </div>
+</section>
 
-    <div class="stats reveal" aria-label="DiskPilot at a glance">
+<!-- ══════════ STATS ══════════ -->
+<section class="product" aria-label="DiskPilot at a glance">
+  <div class="wrap">
+    <div class="stats reveal">
       <div class="stat"><b>4</b><span>ways to see your disk</span></div>
       <div class="stat"><b>6</b><span>built-in cleanup tools</span></div>
       <div class="stat"><b>3</b><span>platforms, one app</span></div>
@@ -244,7 +299,14 @@
 </section>
 
 <!-- ══════════ FEATURES ══════════ -->
-<section class="section" id="features" aria-labelledby="features-title">
+<section class="section has-bg" id="features" aria-labelledby="features-title">
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-blob" style="left:-10%;top:4%;width:46%;background:radial-gradient(closest-side,rgba(255,90,78,.16),transparent)" data-speed="0.25"></div>
+    <div class="bg-blob" style="right:-12%;top:30%;width:50%;background:radial-gradient(closest-side,rgba(47,124,246,.16),transparent)" data-speed="0.4"></div>
+    <div class="bg-blob" style="left:20%;bottom:-6%;width:44%;background:radial-gradient(closest-side,rgba(47,191,113,.14),transparent)" data-speed="0.2"></div>
+    <div class="bg-shape" style="right:4%;top:60px;width:220px" data-speed="0.3"><svg viewBox="0 0 220 150" class="outline-map"><g fill="none" stroke-width="1.5"><rect x="1" y="1" width="90" height="148" rx="10"/><rect x="97" y="1" width="70" height="86" rx="10"/><rect x="173" y="1" width="46" height="52" rx="8"/><rect x="173" y="59" width="46" height="28" rx="6"/><rect x="97" y="93" width="54" height="56" rx="8"/><rect x="157" y="93" width="62" height="56" rx="8"/></g></svg></div>
+    <div class="bg-shape hide-sm" style="left:3%;top:180px;width:150px" data-speed="0.5"><svg viewBox="0 0 150 150" class="outline-map"><g fill="none" stroke-width="1.5"><circle cx="75" cy="75" r="60" stroke-dasharray="4 7"/><circle cx="75" cy="75" r="36"/></g></svg></div>
+  </div>
   <div class="wrap">
     <div class="section-head reveal">
       <p class="kicker grad">Features</p>
@@ -438,7 +500,7 @@
         <div class="ico" style="background:linear-gradient(135deg,#1d1d1f,#6e6e73)"><svg><use href="#i-moon"/></svg></div>
         <h3>Light, dark or auto.</h3>
         <p>Follows your system appearance, or choose a theme. Your choice is remembered.</p>
-        <div class="art" aria-hidden="true">
+        <div class="art keep-colors" aria-hidden="true">
           <svg viewBox="0 0 300 120">
             <defs><clipPath id="half"><rect x="150" y="0" width="150" height="120"/></clipPath></defs>
             <rect x="20" y="6" width="260" height="108" rx="12" fill="#fff" stroke="#e5e5ea"/>
@@ -480,7 +542,14 @@
 </section>
 
 <!-- ══════════ TOOLS ══════════ -->
-<section class="section tools" id="tools" aria-labelledby="tools-title">
+<section class="section tools has-bg" id="tools" aria-labelledby="tools-title">
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-orb" style="left:-8%;top:8%;width:520px;background:radial-gradient(closest-side,rgba(155,92,255,.45),transparent)" data-speed="0.35"></div>
+    <div class="bg-orb" style="right:-10%;top:40%;width:560px;background:radial-gradient(closest-side,rgba(47,124,246,.4),transparent)" data-speed="0.15"></div>
+    <div class="bg-orb" style="left:30%;bottom:-12%;width:480px;background:radial-gradient(closest-side,rgba(255,79,160,.28),transparent)" data-speed="0.45"></div>
+    <svg class="bg-grid" viewBox="0 0 1200 400" preserveAspectRatio="none"><defs><pattern id="tgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/></pattern><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="tmask"><rect width="1200" height="400" fill="url(#tfade)"/></mask></defs><rect width="1200" height="400" fill="url(#tgrid)" mask="url(#tmask)"/></svg>
+    <div class="bg-shape hide-sm" style="right:6%;top:90px;width:180px" data-speed="0.4"><svg viewBox="0 0 180 180"><g fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"><circle cx="90" cy="90" r="88"/><circle cx="90" cy="90" r="62" stroke-dasharray="3 6"/><circle cx="90" cy="90" r="36"/></g><circle cx="90" cy="2" r="4" fill="#ff4fa0"/><circle cx="152" cy="90" r="3.5" fill="#2f7cf6"/><circle cx="90" cy="126" r="3" fill="#2fbf71"/></svg></div>
+  </div>
   <div class="wrap">
     <div class="section-head reveal">
       <p class="kicker grad">Tools</p>
@@ -518,7 +587,7 @@
             <li>Smart Select: keep the newest, oldest or shallowest copy</li>
             <li>Total reclaimable space shown up front</li>
           </ul>
-          <div class="shot"><img src="img/light-duplicates.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Duplicate File Finder showing three duplicate groups and 40 MB reclaimable" /></div>
+          <div class="shot"><img data-shot="duplicates" src="img/light-duplicates.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Duplicate File Finder showing three duplicate groups and 40 MB reclaimable" /></div>
         </div>
         <div class="tool-panel" role="tabpanel" id="tp-junk" aria-labelledby="tt-junk" hidden>
           <h3>Developer &amp; System Junk Sweeper</h3>
@@ -528,27 +597,27 @@
             <li>Package caches: npm, Yarn, pnpm, pip, Homebrew</li>
             <li>System caches and logs are left unchecked by default, so you review them first</li>
           </ul>
-          <div class="shot"><img src="img/light-junk.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Junk Sweeper listing package manager caches and developer build folders with sizes" /></div>
+          <div class="shot"><img data-shot="junk" src="img/light-junk.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Junk Sweeper listing package manager caches and developer build folders with sizes" /></div>
         </div>
         <div class="tool-panel" role="tabpanel" id="tp-types" aria-labelledby="tt-types" hidden>
           <h3>File Type Breakdown</h3>
           <p>See where space goes by kind of file — videos, archives, images, audio, code, documents, executables and other — with file counts, total size and share of the disk.</p>
-          <div class="shot"><img src="img/light-filetypes.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot File Type Breakdown table with videos, archives, images and audio by size" /></div>
+          <div class="shot"><img data-shot="filetypes" src="img/light-filetypes.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot File Type Breakdown table with videos, archives, images and audio by size" /></div>
         </div>
         <div class="tool-panel" role="tabpanel" id="tp-top" aria-labelledby="tt-top" hidden>
           <h3>Top 100 Largest Files</h3>
           <p>The hundred biggest files in the scan, in one list — no matter how deep they're buried. Jump to each one in the tree, reveal it in Finder or Explorer, or delete it.</p>
-          <div class="shot"><img src="img/light-top100.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Top 100 Largest Files list" /></div>
+          <div class="shot"><img data-shot="top100" src="img/light-top100.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Top 100 Largest Files list" /></div>
         </div>
         <div class="tool-panel" role="tabpanel" id="tp-old" aria-labelledby="tt-old" hidden>
           <h3>Forgotten Files</h3>
           <p>Large files that haven't been opened or modified in months — old installers, archived backups, that video you exported once. Set a minimum size and how long they've been untouched: 1, 3, 6 or 12 months.</p>
-          <div class="shot"><img src="img/light-forgotten.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Forgotten Files showing large files unused for more than three months" /></div>
+          <div class="shot"><img data-shot="forgotten" src="img/light-forgotten.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Forgotten Files showing large files unused for more than three months" /></div>
         </div>
         <div class="tool-panel" role="tabpanel" id="tp-snap" aria-labelledby="tt-snap" hidden>
           <h3>Snapshots &amp; Growth Diffing</h3>
           <p>Save a scan as a snapshot. Next week or next month, scan again, select two snapshots and DiskPilot shows exactly which folders grew or shrank — the fastest way to catch what's filling your disk.</p>
-          <div class="shot"><img src="img/light-snapshots-saved.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Snapshots panel with a saved scan ready to compare" /></div>
+          <div class="shot"><img data-shot="snapshots-saved" src="img/light-snapshots-saved.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Snapshots panel with a saved scan ready to compare" /></div>
         </div>
       </div>
     </div>
@@ -556,7 +625,12 @@
 </section>
 
 <!-- ══════════ HOW IT WORKS ══════════ -->
-<section class="section" id="how-it-works" aria-labelledby="how-title">
+<section class="section has-bg" id="how-it-works" aria-labelledby="how-title">
+  <div class="bg-layer" aria-hidden="true">
+    <svg class="bg-ribbon" viewBox="0 0 1440 700" preserveAspectRatio="none"><defs><linearGradient id="rib" x1="0" x2="1"><stop offset="0" stop-color="#ff5a4e"/><stop offset=".3" stop-color="#ffae33"/><stop offset=".55" stop-color="#2fbf71"/><stop offset=".8" stop-color="#2f7cf6"/><stop offset="1" stop-color="#9b5cff"/></linearGradient></defs><path data-draw d="M-40 520 C 220 380, 380 640, 640 470 S 1020 250, 1180 420 S 1420 560, 1500 300" fill="none" stroke="url(#rib)" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg>
+    <div class="bg-shape hide-sm" style="left:6%;top:90px;width:60px" data-speed="0.45"><svg viewBox="0 0 64 64" style="animation-duration:10s"><rect x="6" y="6" width="52" height="52" rx="14" fill="#2f7cf6" opacity=".9"/><path d="M22 33l7 7 14-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="bg-shape hide-sm" style="right:7%;top:130px;width:52px" data-speed="0.6"><svg viewBox="0 0 48 60" style="animation-duration:9s;animation-delay:-4s"><path d="M6 2h24l14 14v36a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill="#ff5a4e"/><path d="M30 2v10a4 4 0 0 0 4 4h10" fill="#ff9d94"/></svg></div>
+  </div>
   <div class="wrap">
     <div class="section-head reveal">
       <p class="kicker grad">How it works</p>
@@ -621,6 +695,9 @@
 <section class="section" style="padding-top:0" aria-labelledby="privacy-title">
   <div class="wrap">
     <div class="band reveal">
+      <div class="band-bg" aria-hidden="true">
+        <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.5"><circle cx="520" cy="60" r="140"/><circle cx="520" cy="60" r="95" stroke-dasharray="4 8"/><circle cx="520" cy="60" r="50"/><circle cx="40" cy="380" r="120"/></g></svg>
+      </div>
       <div>
         <h2 id="privacy-title">Your files stay on your computer.</h2>
         <p>Scanning, hashing and cleanup all run locally. Nothing about your files' contents is uploaded, there's no account to create, and the full source code is public — read it, build it, fork it.</p>
@@ -643,12 +720,17 @@
 </section>
 
 <!-- ══════════ DOWNLOAD ══════════ -->
-<section class="section" id="download" style="padding-top:40px" aria-labelledby="download-title">
+<section class="section has-bg" id="download" style="padding-top:40px" aria-labelledby="download-title">
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-dots soft" data-speed="0.1"></div>
+    <div class="bg-shape hide-sm" style="left:4%;top:200px;width:96px" data-speed="0.4"><svg viewBox="0 0 96 64" style="animation-duration:11s"><rect x="3" y="26" width="90" height="34" rx="9" fill="none" stroke="#2fbf71" stroke-width="3"/><path d="M12 26 22 4h52l10 22" fill="none" stroke="#2fbf71" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="43" r="3.5" fill="#2fbf71"/><circle cx="30" cy="43" r="3.5" fill="#2fbf71"/></svg></div>
+    <div class="bg-shape hide-sm" style="right:5%;top:120px;width:70px" data-speed="0.55"><svg viewBox="0 0 64 64" style="animation-duration:9s;animation-delay:-3s"><circle cx="32" cy="32" r="28" fill="#ffae33"/><path d="M32 18v20m0 0-8-8m8 8 8-8M20 46h24" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
   <div class="wrap">
     <div class="section-head reveal">
       <p class="kicker grad">Download</p>
       <h2 class="h-section" id="download-title">Get DiskPilot. It's free.</h2>
-      <p class="lede">Version <span data-version>2.1.4</span>. Pick the build for your computer — <a href="https://github.com/mhkasif/DiskPilot/releases" target="_blank" rel="noopener">all releases</a> are on GitHub.</p>
+      <p class="lede">Version <span data-version>2.1.5</span>. Pick the build for your computer — <a href="https://github.com/mhkasif/DiskPilot/releases" target="_blank" rel="noopener">all releases</a> are on GitHub.</p>
     </div>
     <div class="platforms">
       <article class="platform reveal" data-os="mac">
@@ -768,7 +850,16 @@
 </section>
 
 <!-- ══════════ FINAL CTA ══════════ -->
-<section class="final" aria-labelledby="final-title">
+<section class="final has-bg" aria-labelledby="final-title">
+  <div class="bg-layer" aria-hidden="true">
+    <div class="orbits" data-speed="0.2">
+      <svg viewBox="0 0 800 800"><g fill="none" stroke="var(--orbit)" stroke-width="1.2"><circle cx="400" cy="400" r="170"/><circle cx="400" cy="400" r="260" stroke-dasharray="3 9"/><circle cx="400" cy="400" r="360"/></g>
+        <g class="spin" style="animation-duration:38s"><circle cx="400" cy="230" r="7" fill="#ff5a4e"/><circle cx="570" cy="400" r="5" fill="#2fbf71"/></g>
+        <g class="spin rev" style="animation-duration:60s"><circle cx="400" cy="140" r="6" fill="#2f7cf6"/><circle cx="140" cy="400" r="8" fill="#ffae33"/><circle cx="584" cy="584" r="5" fill="#9b5cff"/></g>
+        <g class="spin" style="animation-duration:90s"><circle cx="400" cy="40" r="5" fill="#ff4fa0"/><circle cx="760" cy="400" r="6" fill="#14b8c4"/></g>
+      </svg>
+    </div>
+  </div>
   <div class="wrap">
     <img class="app-icon" src="playstore.webp" width="104" height="104" alt="DiskPilot app icon" loading="lazy" />
     <h2 class="h-section" id="final-title">Your disk, <span class="grad">back in your hands.</span></h2>
@@ -824,6 +915,6 @@
 </footer>
 
 <script src="js/site.js" defer></script>
-<script type="module" src="js/hero3d.js"></script>
+<script type="module" src="js/motion.js"></script>
 </body>
 </html>

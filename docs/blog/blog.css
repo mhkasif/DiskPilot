@@ -150,3 +150,18 @@ a { color: var(--link); }
   .cta-box { flex-direction: column; align-items: flex-start; }
   .footer { padding: 28px 18px; flex-direction: column; }
 }
+
+/* ── Dark mode (follows the system) ── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #000000; --surface: #161618; --surface2: #1c1c1e;
+    --border: rgba(255,255,255,.09); --border2: rgba(255,255,255,.16);
+    --text: #f5f5f7; --text2: #a1a1a6; --text3: #86868b; --link: #2997ff;
+    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 28px rgba(0,0,0,.45);
+  }
+  .nav { background: rgba(0,0,0,.65); }
+  .content { color: #d1d1d6; }
+  .content pre { background: #111113; border: 1px solid var(--border); }
+  .content blockquote { background: rgba(41,151,255,.1); }
+}

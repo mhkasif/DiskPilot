@@ -20,31 +20,73 @@
     reveals.forEach((el) => el.classList.add('in'));
   }
 
-  // ── Product view switcher (segmented control) ───────────────────────────
+  // ── Site theme (light / dark) ───────────────────────────────────────────
+  const root = document.documentElement;
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const getPref = () => { try { return localStorage.getItem('dp-theme') || 'auto'; } catch (_) { return 'auto'; } };
+  const themeListeners = [];
+  const applyTheme = (theme) => {
+    root.dataset.theme = theme;
+    const t = $('#theme-toggle');
+    if (t) t.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    themeListeners.forEach((fn) => fn(theme));
+  };
+  const toggle = $('#theme-toggle');
+  if (toggle) toggle.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('dp-theme', next === (mq.matches ? 'dark' : 'light') ? 'auto' : next); } catch (_) {}
+    applyTheme(next);
+  });
+  mq.addEventListener('change', (e) => { if (getPref() === 'auto') applyTheme(e.matches ? 'dark' : 'light'); });
+
+  // ── Product view switcher (view tabs + app light/dark) ──────────────────
   const screen = $('#product-screen');
   const caption = $('#product-caption');
   const win = $('#product-window');
-  const segBtns = $$('.seg [role="tab"]');
+  const segBtns = $$('.seg[role="tablist"] [role="tab"]');
+  const appThemeBtns = $$('[data-app-theme]');
   const imgs = {};
   if (screen) imgs['light-tree'] = $('img', screen);
-  const showShot = (btn) => {
-    const key = btn.dataset.shot;
-    segBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+  let view = 'tree';
+  let appTheme = root.dataset.theme === 'dark' ? 'dark' : 'light';
+  let appThemeTouched = false;
+  const render = () => {
+    if (!screen) return;
+    const key = `${appTheme}-${view}`;
     let img = imgs[key];
     if (!img) {
       img = new Image(1600, 981);
-      img.src = `img/${key}.webp`;
-      img.alt = btn.dataset.cap || '';
       img.decoding = 'async';
+      img.src = `img/${key}.webp`;
+      img.alt = `DiskPilot ${view} view in ${appTheme} mode`;
       screen.appendChild(img);
       imgs[key] = img;
     }
     const swap = () => Object.entries(imgs).forEach(([k, el]) => el.classList.toggle('on', k === key));
     if (img.complete) swap(); else img.addEventListener('load', swap, { once: true });
-    win.classList.toggle('dark', !!btn.dataset.dark);
-    caption.textContent = btn.dataset.cap || '';
+    win.classList.toggle('dark', appTheme === 'dark');
+    appThemeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.appTheme === appTheme)));
   };
-  segBtns.forEach((b) => b.addEventListener('click', () => showShot(b)));
+  const showShot = (btn) => {
+    view = btn.dataset.view;
+    segBtns.forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+    caption.textContent = btn.dataset.cap || '';
+    render();
+  };
+  appThemeBtns.forEach((b) => b.addEventListener('click', () => { appTheme = b.dataset.appTheme; appThemeTouched = true; render(); }));
+
+  // Tool screenshots follow the site theme
+  const toolShots = $$('img[data-shot]');
+  const syncToolShots = (theme) => toolShots.forEach((img) => {
+    const src = `img/${theme === 'dark' ? 'dark' : 'light'}-${img.dataset.shot}.webp`;
+    if (!img.src.endsWith(src)) img.src = src;
+  });
+  themeListeners.push((theme) => {
+    if (!appThemeTouched) { appTheme = theme; render(); }
+    syncToolShots(theme);
+  });
+  render();
+  syncToolShots(root.dataset.theme);
 
   // ── Tabs keyboard support (shared) ──────────────────────────────────────
   const wireTabs = (tabs, activate) => {
