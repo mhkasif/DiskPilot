@@ -69,8 +69,9 @@ function senderWith(id, preReason) {
   s.id = id;
   const ctrl = createCtrl();
   if (preReason) cancelScanCtrl(ctrl, preReason);
-  stateFor(s).scan = { id: 'x', ctrl };
-  return { s, ctrl };
+  const calls = { stops: 0 };
+  stateFor(s).scan = { id: 'x', ctrl, stopCount() { calls.stops++; } };
+  return { s, ctrl, calls };
 }
 
 test('dropState: a destroyed window cancels its running scan with reason "window"', () => {
@@ -92,4 +93,14 @@ test('dropState: a user-cancelled scan ends with reason "window" when the window
   const { s, ctrl } = senderWith(9003, 'user');
   s.emit('destroyed');
   assert.equal(ctrl.reason, 'window');
+});
+
+test('dropState: calls stopCount once after cancelScanCtrl(..., "window")', () => {
+  const { s, ctrl, calls } = senderWith(9004);
+  s.emit('destroyed');
+  assert.equal(calls.stops, 1);
+  assert.equal(ctrl.reason, 'window');
+  const second = senderWith(9005);
+  second.s.emit('render-process-gone');
+  assert.equal(second.calls.stops, 1);
 });

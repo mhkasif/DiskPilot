@@ -65,6 +65,7 @@ function makeHarness(opts) {
     call: loaded.call,
     makeSender: loaded.makeSender,
     handlers: loaded.handlers,
+    getPathNames: loaded.getPathNames,
     get userData() { return loaded.userData; },
     cleanup,
     existingState,

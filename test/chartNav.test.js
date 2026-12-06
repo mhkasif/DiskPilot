@@ -49,7 +49,7 @@ const fireDoc = (type, e) => { for (const fn of docListeners[type] || []) fn(e);
 const dt = { trackEvent() {}, opened: [], shown: [], copied: [], deleted: [],
   openItem(p) { this.opened.push(p); }, showInDir(p) { this.shown.push(p); }, copyPath(p) { this.copied.push(p); },
   async deleteItems(p) { this.deleted.push(p); return { cancelled: true, deletedPaths: [] }; },
-  scan: async () => ({ ok: false, cancelled: true }) };
+  scan: async () => ({ ok: false, cancelled: true }), scanSnapshot: async () => ({ seq: 1, stale: true }) };
 globalThis.window = { innerWidth: 1000, innerHeight: 800, dt };
 globalThis.sessionStorage = { setItem() {} };
 globalThis.ResizeObserver = class { observe() {} };

@@ -1,15 +1,16 @@
 import { S } from './state.js';
 import { el } from './elements.js';
-import { fmt } from './format.js';
 import { updateStatusBar } from './statusBar.js';
 import { rebuildRows, VS } from './tree.js';
 import { startScanView } from './chartNav.js';
 import { rebuildTree, countNodes } from './treeTransfer.js';
 import { PARTIAL_BANNER_TEXT, scanDoneStatus } from './partial.js';
+import { progressView } from './progress.js';
 
 export const STOP_NOTICE_MS = 3000;
 export const STOPPING_TEXT  = 'Stopping…';
 export const STOP_SLOW_TEXT = 'Still stopping — one folder takes long to list';
+export const POLL_GAP_MS    = 330;
 
 let _stopTimer = null;
 let _loadingId = null; // scanId whose finished result is being pulled (Cancel is ignored then)
@@ -82,18 +83,21 @@ export async function triggerScan(dirPath) {
   el.scanHeadline.textContent    = 'Scanning…';
   el.scanCurrentPath.textContent = p;
   el.scanCurrentSize.textContent = '';
-  el.scanEta.textContent         = '';
-  el.scanProgressBar.style.width = '2%';
-  _resetEta();
+  el.scanProgressBar.style.width = '';
+  el.scanProgressBar.classList.toggle('indeterminate', true);
 
   setToolbarBusy(true);
   updateStatusBar('Scanning…', p);
 
   const myScanId = S.scanId;
   let result;
+  const poll = createPoll(myScanId);
   try {
-    result = await window.dt.scan(p, myScanId);
+    const pending = window.dt.scan(p, myScanId);
+    pollLoop(poll).catch(() => {}); // not awaited; stopped as soon as the scan call answers
+    result = await pending;
   } catch (err) {
+    poll.stop();
     if (S.scanId !== myScanId) return; // superseded: the newer scan owns the view
     _clearStopTimer();
     S.stopping = false;
@@ -105,6 +109,7 @@ export async function triggerScan(dirPath) {
     return;
   }
 
+  poll.stop();
   window.dt.trackEvent('scan_start', { path: p });
 
   if (S.scanId !== myScanId) {
@@ -126,6 +131,8 @@ export async function triggerScan(dirPath) {
 
   _clearStopTimer();
   el.scanNotice.textContent = '';
+  el.scanProgressBar.style.width = '100%'; // the result is in; only now is it 100 %
+  el.scanProgressBar.classList.toggle('indeterminate', false);
   S.stopping = false;
   setToolbarBusy(true);
   _loadingId = myScanId;
@@ -216,38 +223,55 @@ export function setToolbarBusy(busy) {
   el.btnViewPiechart.disabled = busy || !S.tree;
 }
 
-// ── ETA / rate ────────────────────────────────────────────────────────────────
-const ETA_WINDOW = 8;
-const _etaSamples = [];
-
-function _resetEta() { _etaSamples.length = 0; }
-
-function _etaText(currentSize) {
-  const now = Date.now();
-  _etaSamples.push({ t: now, size: currentSize });
-  if (_etaSamples.length > ETA_WINDOW) _etaSamples.shift();
-  if (_etaSamples.length < 3) return '';
-  const oldest = _etaSamples[0];
-  const newest = _etaSamples[_etaSamples.length - 1];
-  const dt = (newest.t - oldest.t) / 1000;
-  const ds = newest.size - oldest.size;
-  if (dt < 0.1 || ds <= 0) return '';
-  const rate = ds / dt;
-  const elapsed = ((now - S.scanStart) / 1000).toFixed(0);
-  return `${fmt(rate)}/s · ${elapsed}s elapsed`;
+// ── Progress polling ──────────────────────────────────────────────────────────
+// The main process only keeps counters; the renderer pulls them every POLL_GAP_MS and turns them
+// into bar and label with the pure progressView.
+export function createPoll(scanId) {
+  const poll = {
+    scanId, lastSeq: 0, prev: null, stopped: false, timer: null, wake: null,
+    stop() {
+      poll.stopped = true;
+      clearTimeout(poll.timer);
+      if (typeof poll.wake === 'function') poll.wake();
+    },
+  };
+  return poll;
 }
 
-export function setupScanProgress() {
-  window.dt.onScanProgress(d => {
-    if (!S.scanning || S.stopping) return;
-    if (d.scanId !== S.scanId) return;
-    el.scanCurrentPath.textContent = d.path;
-    el.scanCurrentSize.textContent = fmt(d.size);
-    el.scanEta.textContent = _etaText(d.size);
-    const pct = Math.min(95, Math.log10(Math.max(d.size, 1) + 1) * 10);
-    el.scanProgressBar.style.width = pct + '%';
-    updateStatusBar(`Scanning… ${fmt(d.size)} found`, d.path);
+export function applySnapshot(poll, reply, now = Date.now()) {
+  if (poll.stopped || S.stopping) return false;
+  if (!reply || reply.done || reply.stale || typeof reply.seq !== 'number') return false;
+  if (reply.seq < poll.lastSeq) return false;
+  if (S.scanId !== poll.scanId || !S.scanning) return false;
+  poll.lastSeq = reply.seq;
+  const view = progressView({
+    elapsedMs: now - S.scanStart, items: reply.items, bytes: reply.bytes,
+    count: reply.count, estimate: reply.estimate, prev: poll.prev,
   });
+  poll.prev = view;
+  el.scanProgressBar.style.width = view.pct == null ? '' : view.pct + '%';
+  el.scanProgressBar.classList.toggle('indeterminate', view.pct == null);
+  el.scanCurrentSize.textContent = view.label;
+  el.scanCurrentPath.textContent = reply.currentPath;
+  updateStatusBar('Scanning… ' + view.label, reply.currentPath);
+  return true;
+}
+
+const defaultDeps = {
+  sleep: (ms, poll) => new Promise((r) => { poll.wake = r; poll.timer = setTimeout(r, ms); }),
+};
+
+export async function pollLoop(poll, deps = defaultDeps) {
+  const live = () => !poll.stopped && S.scanning && S.scanId === poll.scanId;
+  let seq = 0;
+  while (live()) {
+    await deps.sleep(POLL_GAP_MS, poll);
+    if (!live()) break;
+    let reply = null;
+    try { reply = await window.dt.scanSnapshot(poll.scanId, ++seq); } catch (_) {}
+    applySnapshot(poll, reply);
+    if (reply && (reply.done || reply.stale)) break;
+  }
 }
 
 function flashInput() {

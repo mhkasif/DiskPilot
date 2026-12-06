@@ -38,7 +38,6 @@
 
 .scan-path { font-size: 11px; color: var(--text3); font-family: 'Menlo','Consolas',monospace; max-width: 500px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scan-size { font-size: 15px; font-weight: 600; color: var(--accent); }
-.scan-eta  { font-size: 11.5px; color: var(--text3); min-height: 16px; }
 .scan-notice { font-size: 11.5px; color: var(--text3); min-height: 16px; }
 .partial-banner {
   flex-shrink: 0; padding: 6px 12px; font-size: 12px;

@@ -45,3 +45,11 @@ test('deleteItems forwards the options argument', () => {
   api.deleteItems(['/a'], { incompleteCount: 1 });
   assert.deepEqual(calls, [['fs:deleteBatch', ['/a'], { incompleteCount: 1 }]]);
 });
+
+test('scan progress: scanSnapshot reaches fs:scanSnapshot with its arguments and the old progress listener is gone', () => {
+  calls.length = 0;
+  api.scanSnapshot('S1', 4);
+  assert.deepEqual(calls, [['fs:scanSnapshot', 'S1', 4]]);
+  assert.equal('onScanProgress' in api, false);
+  assert.equal('offScanProgress' in api, false);
+});

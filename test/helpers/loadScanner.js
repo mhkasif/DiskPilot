@@ -34,9 +34,10 @@ function loadScanner({ scannerRoot, userDataDir } = {}) {
     }
     return userData;
   };
+  const getPathNames = []; // every name the code under test asked app.getPath for
   const electron = {
     ipcMain: { handle: (n, fn) => handlers.set(n, fn) },
-    app: { getPath: () => getUserData(), getVersion: () => '0.0.0-test' },
+    app: { getPath: (name) => { getPathNames.push(name); return getUserData(); }, getVersion: () => '0.0.0-test' },
   };
 
   const origLoad = Module._load;
@@ -49,6 +50,7 @@ function loadScanner({ scannerRoot, userDataDir } = {}) {
   return {
     handlers,
     electron,
+    getPathNames,
     get userData() { return getUserData(); },
     makeSender: (id = 1) => new Sender(id),
     call: (name, sender, ...args) => handlers.get(name)({ sender }, ...args),

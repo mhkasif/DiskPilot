@@ -168,3 +168,43 @@ test('delete: the incomplete count is only computed for a partial tree', async (
   assert.deepEqual(calls, [{ incompleteCount: 1 }]);
   S.tree = null; S.selectedSet = new Set(); S.partial = false;
 });
+
+// ---- fix round 5 pins: the scan view's ids and its indeterminate bar rule ----
+const readSrc = (f) => require('node:fs').readFileSync(path.join(ROOT, f), 'utf8');
+
+test('scan view: elements.js asks the document for the four scan ids and each one exists in index.html', async () => {
+  const html = readSrc('src/renderer/index.html');
+  // behavioural: load the REAL elements.js against a document that records the id each element was asked for
+  const savedDoc = globalThis.document;
+  globalThis.document = { getElementById: (id) => ({ askedFor: id }) };
+  let real;
+  try { real = (await import(JS + 'elements.js?real-ids')).el; } finally { globalThis.document = savedDoc; }
+  const want = {
+    scanHeadline: 'scan-headline', scanCurrentPath: 'scan-current-path',
+    scanCurrentSize: 'scan-current-size', scanProgressBar: 'scan-progress-bar',
+  };
+  for (const [key, id] of Object.entries(want)) {
+    assert.ok(real[key], `elements.js has ${key}`);
+    assert.equal(real[key].askedFor, id, key);
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, `index.html has exactly one id="${id}"`);
+  }
+  // the bar element carries the class the stylesheet rule targets
+  const bar = html.match(/<div\b[^>]*\bid="scan-progress-bar"[^>]*>/);
+  assert.ok(bar);
+  assert.match(bar[0], /\bclass="progress-bar"/);
+});
+
+test('scan view: states.css has a .progress-bar.indeterminate rule with an !important width and an animation whose keyframes exist', () => {
+  const css = readSrc('src/renderer/css/states.css');
+  const rules = [...css.matchAll(/\.progress-bar\.indeterminate\s*\{([^}]*)\}/g)];
+  assert.equal(rules.length, 1);
+  const body = rules[0][1];
+  assert.match(body, /(^|;|\s)width\s*:\s*30%\s*!important\s*(;|$)/);
+  const anim = body.match(/(^|;|\s)animation\s*:\s*([^;]+)/);
+  assert.ok(anim, 'the rule has an animation');
+  const name = anim[2].trim().split(/\s+/)[0];
+  assert.match(name, /^[A-Za-z_][\w-]*$/);
+  const frames = [...css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((m) => m[1]);
+  assert.ok(frames.includes(name), `@keyframes ${name} exists (have: ${frames.join(', ')})`);
+  assert.match(anim[2], /\binfinite\b/);
+});

@@ -4,7 +4,6 @@ import { loadSettings } from './persistence.js';
 import { applyTheme } from './theme.js';
 import { initTree } from './tree.js';
 import { showState } from './scan.js';
-import { setupScanProgress } from './scan.js';
 import { setupDeleteProgress } from './fileops.js';
 import { setupContextMenu } from './contextMenu.js';
 import { setupKeyboard } from './keyboard.js';
@@ -43,7 +42,6 @@ async function init() {
   setupContextMenu();
   setupKeyboard();
   setupMenuListeners();
-  setupScanProgress();
   setupDeleteProgress();
   setupSettings();
   setupOnboarding();

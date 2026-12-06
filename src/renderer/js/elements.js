@@ -25,7 +25,6 @@ export const el = {
   scanCurrentPath: $('scan-current-path'),
   scanCurrentSize: $('scan-current-size'),
   scanProgressBar: $('scan-progress-bar'),
-  scanEta        : $('scan-eta'),
   scanNotice     : $('scan-notice'),
   partialBanner  : $('partial-banner'),
   btnCancelScan  : $('btn-cancel-scan'),

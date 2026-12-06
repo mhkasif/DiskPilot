@@ -478,30 +478,35 @@ test('the incomplete-upload failure frees the entry', async () => {
 });
 
 // ── round 4: redesign pins ───────────────────────────────────────────────────
-const progressOf = (S, id) => S.sent.filter(m => m.channel === 'scan:progress' && m.payload.scanId === id);
-
 function deepFixture() {
   const dir = mkTmp('deep');
   for (const n of ['x', 'y', 'z']) fs.mkdirSync(path.join(dir, n, 'sub'), { recursive: true });
   return dir;
 }
 
-test('a superseded scan stops walking (no progress after the second scan started)', async () => {
+test('a superseded scan stops walking (no visits after the second scan started)', async () => {
   const S = new Sender(70);
   const p1 = call('fs:scan', S, deepFixture(), 'sc-first');
-  await call('fs:scan', S, deepFixture(), 'sc-second');
-  await p1;
-  assert.equal(progressOf(S, 'sc-first').length, 0);
-  assert.ok(progressOf(S, 'sc-second').length > 0);
+  const ctrl1 = existingState(S).scan.ctrl;
+  const p2 = call('fs:scan', S, deepFixture(), 'sc-second');
+  const ctrl2 = existingState(S).scan.ctrl;
+  const visitsAtSupersede = ctrl1.items;
+  assert.ok(visitsAtSupersede >= 1);
+  await Promise.all([p1, p2]);
+  assert.equal(ctrl1.items, visitsAtSupersede);
+  assert.ok(ctrl2.items > visitsAtSupersede);
   await call('fs:releaseScan', S, 'sc-second');
 });
 
 test('destroyed mid-scan: the walk stops', async () => {
   const S = new Sender(71);
   const p = call('fs:scan', S, deepFixture(), 'sc-stop');
+  const ctrl = existingState(S).scan.ctrl;
   S.emit('destroyed');
+  const visitsAtDestroy = ctrl.items;
+  assert.ok(visitsAtDestroy >= 1);
   await p;
-  assert.equal(progressOf(S, 'sc-stop').length, 0);
+  assert.equal(ctrl.items, visitsAtDestroy);
 });
 
 test('a new scan drops the previous result immediately, not only when it finishes', async () => {

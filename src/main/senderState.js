@@ -13,7 +13,10 @@ const hooked = new Set(); // sender ids whose listeners are attached (until the 
 function dropState(id) {
   const st = states.get(id);
   if (!st) return;
-  if (st.scan) cancelScanCtrl(st.scan.ctrl, 'window');
+  if (st.scan) {
+    cancelScanCtrl(st.scan.ctrl, 'window');
+    st.scan.stopCount();
+  }
   st.scan = null;
   if (st.dup) st.dup.ctrl.cancelled = true;
   st.dup = null;
@@ -28,7 +31,7 @@ function stateFor(sender) {
   const id = sender.id; // read now: a destroyed WebContents throws on property access
   let st = states.get(id);
   if (st) return st;
-  st = { id, scan: null, transfer: null, uploads: new Map(), loads: new Map(), dup: null };
+  st = { id, scan: null, endedScanId: null, transfer: null, uploads: new Map(), loads: new Map(), dup: null };
   states.set(id, st);
   if (!hooked.has(id)) { // once per webContents: a crashed renderer keeps the same one
     hooked.add(id);
