@@ -22,8 +22,17 @@ globalThis.alerts = [];
 globalThis.alert = (m) => globalThis.alerts.push(m);
 const buttons = {};
 const makeButton = () => { const b = { disabled: false, listeners: {}, addEventListener(ev, fn) { b.listeners[ev] = fn; }, innerHTML: '', appendChild(c) { (b.appended ??= []).push(c); } }; return b; };
-const makeRow = () => { const kids = {}; const r = { style: {}, className: '', innerHTML: '', querySelector: (sel) => (kids[sel] ??= makeButton()), kids }; return r; };
-globalThis.document = { getElementById: (id) => (buttons[id] ??= makeButton()), createElement: () => makeRow() };
+const makeRow = () => {
+  const kids = {};
+  const r = {
+    style: {}, className: '', innerHTML: '', querySelector: (sel) => (kids[sel] ??= makeButton()), kids,
+    // the real treemap draws into these when a finished scan lands in it
+    addEventListener() {}, setAttribute() {}, appendChild(c) { return c; }, dataset: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+  };
+  return r;
+};
+globalThis.document = { getElementById: (id) => (buttons[id] ??= makeButton()), createElement: () => makeRow(), createElementNS: () => makeRow() };
 
 test.before(async () => {
   scan = await import(JS + 'scan.js');
@@ -93,7 +102,9 @@ test('scan: chunks are pulled in order, tree rebuilt, scan released once', async
   assert.equal(statusLog.at(-1), 'Scan complete');
   assert.ok(statusLog.includes('Loading results… 0/3'));
   assert.ok(statusLog.includes('Loading results… 2/3'));
-  assert.equal(el.treeWrap.style.display, 'flex');
+  assert.equal(el.chartWrap.style.display, 'flex');
+  assert.equal(el.treeWrap.style.display, 'none');
+  assert.equal(S.currentView, 'treemap');
   assert.equal(S.expanded.has('/r/root'), true);
 });
 
@@ -340,7 +351,9 @@ test('cancel: a partial reply loads and opens like a finished scan', async () =>
   assert.equal(S.scanning, false);
   assert.deepEqual(S.tree, partialTree());
   assert.equal(statusLog.at(-1), 'Partial scan — sizes are lower bounds');
-  assert.equal(el.treeWrap.style.display, 'flex');
+  assert.equal(el.chartWrap.style.display, 'flex');
+  assert.equal(el.treeWrap.style.display, 'none');
+  assert.equal(S.currentView, 'treemap');
   assert.equal(el.partialBanner.hidden, false);
   assert.equal(statusLog.includes('Scan cancelled.'), false);
   assert.equal(log.released.length, 1);

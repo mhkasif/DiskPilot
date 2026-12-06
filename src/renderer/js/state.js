@@ -1,6 +1,7 @@
 // ── App state ─────────────────────────────────────────────────────────────────
 export const S = {
   tree       : null,
+  liveTree   : null,    // last accepted live snapshot of a running scan (null otherwise)
   rows       : [],      // flat array of {node, depth} for every visible row
   expanded   : new Set(),
   selected   : null,    // primary / last-clicked path

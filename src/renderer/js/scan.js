@@ -6,13 +6,19 @@ import { startScanView } from './chartNav.js';
 import { rebuildTree, countNodes } from './treeTransfer.js';
 import { PARTIAL_BANNER_TEXT, scanDoneStatus } from './partial.js';
 import { progressView } from './progress.js';
+import { shouldGoLive, liveViewPath } from './liveView.js';
+import { renderLive, resetLive, initTreemap, renderTreemap } from './treemap.js';
 
 export const STOP_NOTICE_MS = 3000;
 export const STOPPING_TEXT  = 'Stopping…';
 export const STOP_SLOW_TEXT = 'Still stopping — one folder takes long to list';
 export const POLL_GAP_MS    = 330;
+export const VIEW_BUSY_TITLE = 'Available when the scan is done';
+
+const _viewTitles = new Map(); // view button -> its own title while the busy title is shown
 
 let _stopTimer = null;
+let _liveShown = false; // the live treemap is on screen for the running scan
 let _loadingId = null; // scanId whose finished result is being pulled (Cancel is ignored then)
 
 function _clearStopTimer() {
@@ -23,9 +29,11 @@ function _clearStopTimer() {
 export function showState(s) {
   el.stateOnboarding.style.display = s === 'onboarding' ? 'flex'    : 'none';
   el.stateEmpty.style.display      = s === 'empty'      ? 'flex'    : 'none';
+  el.scanHeader.style.display      = (s === 'scanning' || s === 'live') ? 'flex' : 'none';
   el.stateScanning.style.display   = s === 'scanning'   ? 'flex'    : 'none';
   el.treeWrap.style.display        = s === 'tree'       ? 'flex'    : 'none';
-  el.chartWrap.style.display       = s === 'chart'      ? 'flex'    : 'none';
+  el.chartWrap.style.display       = (s === 'chart' || s === 'live') ? 'flex' : 'none';
+  el.chartWrap.classList.toggle('is-live', s === 'live');
   if (el.featurePanel) el.featurePanel.style.display = s === 'panel' ? 'flex' : 'none';
   el.gridHeader.style.visibility   = s === 'tree'       ? 'visible' : 'hidden';
   if (el.filterBar) el.filterBar.classList.toggle('hidden', s !== 'tree' || !S.tree);
@@ -37,7 +45,7 @@ export function showState(s) {
   // Track current view in state
   if (s === 'tree' || s === 'panel') S.currentView = s;
   // Sync view-toggle active state
-  const hasTree = !!S.tree;
+  const hasTree = !!S.tree; // false while live: S.tree stays null until the final tree
   el.btnViewTree    .classList.toggle('view-active', s === 'tree');
   el.btnViewTreemap .classList.toggle('view-active', s === 'chart' && S.currentView === 'treemap');
   el.btnViewBarchart.classList.toggle('view-active', s === 'chart' && S.currentView === 'barchart');
@@ -79,6 +87,7 @@ export async function triggerScan(dirPath) {
   sessionStorage.setItem('dt-lastPath', p);
   el.pathInput.value = p;
 
+  endLive();   // nothing of an earlier scan's live view may carry over
   showState('scanning');
   el.scanHeadline.textContent    = 'Scanning…';
   el.scanCurrentPath.textContent = p;
@@ -179,7 +188,15 @@ export async function triggerScan(dirPath) {
 
   rebuildRows();
   VS.update();
-  showState('tree');
+
+  // After every scan the landing view is the treemap at the scan root. A scan whose live root was a
+  // single child opens at that child; the last snapshot knows it even when the live view never opened.
+  const vp = liveViewPath({ snapshotLiveRoot: S.liveTree && S.liveTree.liveRoot, tree: S.tree, partial: !!S.partial, rootPath: S.rootPath });
+  if (vp) S.viewPath = vp;
+  endLive();
+  S.currentView = 'treemap';
+  initTreemap();
+  showState('chart');
 
   const elapsed = ((Date.now() - S.scanStart) / 1000).toFixed(1);
   updateStatusBar(scanDoneStatus(S.partial), p, S.tree.size, S.tree.files, S.tree.folders, elapsed);
@@ -190,6 +207,9 @@ export async function triggerScan(dirPath) {
     files: S.tree.files,
     elapsed_seconds: elapsed
   });
+
+  // Last on purpose: a drawing error must not leave the status bar on "Loading results…" or skip the event.
+  renderTreemap();
 }
 
 export function cancelScan() {
@@ -221,6 +241,16 @@ export function setToolbarBusy(busy) {
   el.btnViewTreemap .disabled = busy || !S.tree;
   el.btnViewBarchart.disabled = busy || !S.tree;
   el.btnViewPiechart.disabled = busy || !S.tree;
+  // While busy the view buttons explain why they are off; the original titles come back afterwards.
+  for (const b of [el.btnViewTree, el.btnViewTreemap, el.btnViewBarchart, el.btnViewPiechart]) {
+    if (busy) {
+      if (!_viewTitles.has(b)) _viewTitles.set(b, b.title);
+      b.title = VIEW_BUSY_TITLE;
+    } else if (_viewTitles.has(b)) {
+      b.title = _viewTitles.get(b);
+      _viewTitles.delete(b);
+    }
+  }
 }
 
 // ── Progress polling ──────────────────────────────────────────────────────────
@@ -254,7 +284,29 @@ export function applySnapshot(poll, reply, now = Date.now()) {
   el.scanCurrentSize.textContent = view.label;
   el.scanCurrentPath.textContent = reply.currentPath;
   updateStatusBar('Scanning… ' + view.label, reply.currentPath);
+  // A drawing error must not stop bar and label for the rest of the scan: pollLoop does not catch here.
+  try { showLive(reply, now); } catch (err) { console.error('Live view update failed:', err); }
   return true;
+}
+
+// ── Live treemap ──────────────────────────────────────────────────────────────
+// Called only for a reply that applySnapshot accepted. The live view starts once, after the delay, with
+// something to draw, and is then updated in place by every later reply.
+function showLive(reply, now) {
+  if (!Array.isArray(reply.children)) return;
+  S.liveTree = reply;
+  if (shouldGoLive({ elapsedMs: now - S.scanStart, children: reply.children, live: _liveShown })) {
+    showState('live');
+    _liveShown = true;
+  }
+  if (_liveShown) renderLive(reply);
+}
+
+// Forgets the live view of the scan before: at the start of a scan and when a finished result takes over.
+function endLive() {
+  S.liveTree = null;
+  _liveShown = false;
+  resetLive();
 }
 
 const defaultDeps = {

@@ -5,6 +5,7 @@ const { promisify } = require('util');
 const { ipcMain, app } = require('electron');
 const { stateFor, existingState } = require('../senderState');
 const { createCtrl, cancelScanCtrl } = require('../scanCtrl');
+const { onDirRead, bumpSlot, enterSlot, finishSlot, withLive } = require('../liveSlots');
 const countPass = require('../countPass');
 const { createLastScans } = require('../lastScans');
 const { resolveEstimate } = require('../estimate');
@@ -21,7 +22,7 @@ function align(bytes, block = 4096) {
   return Math.ceil(bytes / block) * block;
 }
 
-async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
+async function scanNode(nodePath, sender, scanId, ctrl, seenInodes, slot) {
   if (ctrl.cancelled && ctrl.reason !== 'user') return null;
 
   ctrl.items++;
@@ -58,6 +59,7 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
     node.files     = 1;
     node.isSymlink = true;
     ctrl.bytes += node.size;
+    bumpSlot(ctrl.live, slot, node.size);
     return node;
   }
 
@@ -78,6 +80,7 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
       node.files     = 1;
       node.ext       = path.extname(nodePath).toLowerCase().slice(1);
       ctrl.bytes += node.size;
+      bumpSlot(ctrl.live, slot, node.size);
     }
     return node;
   }
@@ -90,14 +93,20 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
     try { entries = await readdirAsync(nodePath, { withFileTypes: true }); }
     catch (_) { node.error = true; return node; }
 
-    for (const e of entries) {
+    if (ctrl.live) onDirRead(ctrl.live, nodePath, entries);
+    const isLiveRoot = !!(ctrl.live && ctrl.live.slots && ctrl.live.liveRoot === nodePath);
+
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
       if (ctrl.cancelled) {
         if (ctrl.reason !== 'user') return null;
         node.incomplete = true;
         break;
       }
       const childPath = path.join(nodePath, e.name);
-      const child     = await scanNode(childPath, sender, scanId, ctrl, seenInodes);
+      const childSlot = isLiveRoot ? i : slot;
+      if (isLiveRoot) enterSlot(ctrl.live, i);
+      const child     = await scanNode(childPath, sender, scanId, ctrl, seenInodes, childSlot);
       if (!child) return null;
       node.size      += child.size;
       node.allocated += child.allocated;
@@ -109,6 +118,7 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
       }
       node.children.push(child);
       if (child.incomplete) node.incomplete = true;
+      else if (isLiveRoot) finishSlot(ctrl.live, i);
     }
 
     node.children.sort((a, b) => b.size - a.size);
@@ -171,14 +181,15 @@ module.exports = function registerScannerIpc() {
     }
   });
 
-  // Counters only: the reply never grows with the tree.
+  // Counters plus the live root and its children list; the whole reply is capped at SNAPSHOT_MAX_BYTES
+  // (see withLive), so it never grows with the tree.
   ipcMain.handle('fs:scanSnapshot', (event, scanId, seq) => {
     const s = Number.isFinite(seq) ? seq : 0;
     if (typeof scanId !== 'string') return { seq: s, stale: true };
     const st = existingState(event.sender);
     if (st && st.scan && st.scan.id === scanId) {
       const { ctrl, count } = st.scan;
-      return {
+      return withLive({
         seq: s,
         items: ctrl.items,
         bytes: ctrl.bytes,
@@ -186,7 +197,7 @@ module.exports = function registerScannerIpc() {
         count: { state: count.state, items: count.items },
         estimate: st.scan.estimate,
         done: false,
-      };
+      }, ctrl.live);
     }
     if (st && st.endedScanId === scanId) return { seq: s, done: true };
     return { seq: s, stale: true };

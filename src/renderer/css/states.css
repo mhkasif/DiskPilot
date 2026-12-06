@@ -28,6 +28,16 @@
 }
 .btn-outline:hover { border-color: var(--text3); }
 
+/* Scan header: shared by the spinner panel and the live treemap */
+.scan-header {
+  flex-direction: column; gap: 6px; padding: 10px 14px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+  background: var(--header-bg);
+}
+.scan-header .progress-track { width: 100%; }
+.scan-header .scan-path { max-width: none; }
+.scan-header h2 { font-size: 13px; }
+
 /* Spinner */
 .scan-spinner {
   width: 44px; height: 44px; border-radius: 50%;

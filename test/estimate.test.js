@@ -131,6 +131,11 @@ test('estimate: with no deps a symlink to a mount point is not a volume root (de
   if (!found) return t.skip('skipped: no mount point');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'diskpilot-test-est-'));
   const link = path.join(dir, 'to-mount');
+  // No recursive delete here: the link points to a real mount point.
+  t.after(() => {
+    try { fs.lstatSync(link); fs.unlinkSync(link); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    fs.rmdirSync(dir);
+  });
   fs.symlinkSync(found, link);
   assert.equal(await resolveEstimate(link, { get: () => undefined }), null, link + ' -> ' + found);
   // control: the mount point itself is a volume root

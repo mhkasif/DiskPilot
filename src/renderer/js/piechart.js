@@ -20,7 +20,7 @@ const COLORS = [
 // ── Public API ────────────────────────────────────────────────────────────────
 export function setupPiechart() {
   new ResizeObserver(() => {
-    if (el.chartWrap.style.display !== 'none' && S.currentView === 'piechart') _render();
+    if (el.chartWrap.style.display !== 'none' && S.currentView === 'piechart' && S.tree) _render();
   }).observe(el.treemapContainer);
 }
 

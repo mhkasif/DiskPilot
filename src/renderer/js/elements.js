@@ -18,6 +18,7 @@ export const el = {
   // states
   stateOnboarding: $('state-onboarding'),
   stateEmpty     : $('state-empty'),
+  scanHeader     : $('scan-header'),
   stateScanning  : $('state-scanning'),
   treeWrap       : $('tree-wrap'),
   // scan state

@@ -9,7 +9,7 @@ let _root = null;   // node currently displayed (resolved from S.viewPath on eve
 // ── Public API ────────────────────────────────────────────────────────────────
 export function setupBarchart() {
   new ResizeObserver(() => {
-    if (el.chartWrap.style.display !== 'none' && S.currentView === 'barchart') _render();
+    if (el.chartWrap.style.display !== 'none' && S.currentView === 'barchart' && S.tree) _render();
   }).observe(el.treemapContainer);
 }
 

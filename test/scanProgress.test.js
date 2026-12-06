@@ -9,6 +9,7 @@ const { makeHarness } = require('./mainHarness');
 const h = makeHarness();
 const { scanNode } = h.scanner;
 const { createCtrl } = require('../src/main/scanCtrl');
+const { SNAPSHOT_MAX_BYTES } = require('../src/main/liveSlots');
 const { rebuildTree, countNodes: countFlat } = require('../src/main/treeTransfer');
 const { buildFixtureTree, cleanupFixtureTree } = require('./fixtures/buildTree');
 const { countItemsSync } = require('../src/main/countPass.js');
@@ -349,7 +350,7 @@ test('snapshot: a running scan returns exactly the counter fields', async () => 
   const S = freshSender();
   const p = call('fs:scan', S, bigTree(), 'ss-2');
   const reply = await snap(S, 'ss-2', 1);
-  assert.deepEqual(Object.keys(reply).sort(), ['bytes', 'count', 'currentPath', 'done', 'estimate', 'items', 'seq']);
+  assert.deepEqual(Object.keys(reply).sort(), ['bytes', 'children', 'count', 'currentPath', 'done', 'estimate', 'items', 'liveRoot', 'seq']);
   assert.equal(reply.done, false);
   assert.deepEqual(reply.count, { state: 'running', items: 0 });
   assert.equal(reply.estimate, null);
@@ -473,9 +474,13 @@ test('snapshot: reply size does not grow with the tree', async () => {
   const a = await midReply(small, 'ss-10a');
   const b = await midReply(large, 'ss-10b');
   assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort());
-  const la = JSON.stringify(a).length;
-  const lb = JSON.stringify(b).length;
+  assert.deepEqual(Object.keys(a).sort(), ['bytes', 'children', 'count', 'currentPath', 'done', 'estimate', 'items', 'liveRoot', 'seq']);
+  const size = (r) => Buffer.byteLength(JSON.stringify({ ...r, liveRoot: null, children: [] }));
+  const la = size(a);
+  const lb = size(b);
   assert.ok(Math.abs(la - lb) <= Math.abs(a.currentPath.length - b.currentPath.length) + 16, `${la} vs ${lb}`);
+  assert.ok(Buffer.byteLength(JSON.stringify(a)) <= SNAPSHOT_MAX_BYTES);
+  assert.ok(Buffer.byteLength(JSON.stringify(b)) <= SNAPSHOT_MAX_BYTES);
 });
 
 test('snapshot: currentPath is cut to its last 1024 characters and the whole reply stays under 8 KiB', async () => {
@@ -490,7 +495,9 @@ test('snapshot: currentPath is cut to its last 1024 characters and the whole rep
   });
   await p;
   assert.equal(reply.currentPath, 'b'.repeat(1024));
-  assert.ok(JSON.stringify(reply).length <= 8192);
+  const { liveRoot, children, ...counters } = reply;
+  assert.ok(Buffer.byteLength(JSON.stringify(counters)) <= 8192);
+  assert.ok(Buffer.byteLength(JSON.stringify(reply)) <= SNAPSHOT_MAX_BYTES);
 });
 
 test('scan: the per-directory scan:progress message is gone', async () => {
@@ -857,7 +864,7 @@ test('snapshot: after a user cancel and before the scan unwinds the snapshot sti
   await call('fs:cancelScan', S, 'r5-cancel');
   assert.equal(h.existingState(S).scan.ctrl.cancelled, true, 'control: the cancel is in');
   const during = await snap(S, 'r5-cancel', 1);
-  assert.deepEqual(Object.keys(during).sort(), ['bytes', 'count', 'currentPath', 'done', 'estimate', 'items', 'seq']);
+  assert.deepEqual(Object.keys(during).sort(), ['bytes', 'children', 'count', 'currentPath', 'done', 'estimate', 'items', 'liveRoot', 'seq']);
   assert.equal(during.done, false);
   assert.equal(during.stale, undefined);
   const res = await p;

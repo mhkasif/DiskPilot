@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createCtrl, cancelScanCtrl, REASONS } = require('../src/main/scanCtrl');
+const { createLiveState } = require('../src/main/liveSlots');
 const { stateFor, existingState } = require('../src/main/senderState');
 
 test('cancelScanCtrl: the first call sets cancelled and the reason', () => {
@@ -59,8 +60,8 @@ test('createCtrl: every call returns its own object', () => {
   const b = createCtrl();
   a.yieldCounter++;
   assert.equal(b.yieldCounter, 0);
-  assert.deepEqual(Object.keys(a).sort(), ['bytes', 'cancelled', 'currentPath', 'items', 'reason', 'yieldCounter']);
-  assert.deepEqual(a, { cancelled: false, reason: null, yieldCounter: 1, items: 0, bytes: 0, currentPath: '' });
+  assert.deepEqual(Object.keys(a).sort(), ['bytes', 'cancelled', 'currentPath', 'items', 'live', 'reason', 'yieldCounter']);
+  assert.deepEqual(a, { cancelled: false, reason: null, yieldCounter: 1, items: 0, bytes: 0, currentPath: '', live: createLiveState() });
   assert.deepEqual(REASONS, ['user', 'superseded', 'window']);
 });
 

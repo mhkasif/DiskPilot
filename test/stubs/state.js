@@ -1,6 +1,6 @@
 // Test stub for src/renderer/js/state.js
 export const S = {
-  tree: null, rootPath: '', selected: null, selectedSet: new Set(), anchor: null,
+  tree: null, liveTree: null, rootPath: '', selected: null, selectedSet: new Set(), anchor: null,
   expanded: new Set(), scanning: false, scanStart: 0, scanId: null, partial: false, stopping: false, currentView: 'tree', viewPath: null,
   rows: [], settings: { showHidden: false }, sortCol: 'size', sortDir: 'desc', filter: null,
 };

@@ -194,6 +194,17 @@ test('scan view: elements.js asks the document for the four scan ids and each on
   assert.match(bar[0], /\bclass="progress-bar"/);
 });
 
+test('scan view: elements.js asks the document for the scan header id and index.html has exactly one', async () => {
+  const html = readSrc('src/renderer/index.html');
+  const savedDoc = globalThis.document;
+  globalThis.document = { getElementById: (id) => ({ askedFor: id }) };
+  let real;
+  try { real = (await import(JS + 'elements.js?real-header-id')).el; } finally { globalThis.document = savedDoc; }
+  assert.ok(real.scanHeader, 'elements.js has scanHeader');
+  assert.equal(real.scanHeader.askedFor, 'scan-header');
+  assert.equal(html.split('id="scan-header"').length - 1, 1);
+});
+
 test('scan view: states.css has a .progress-bar.indeterminate rule with an !important width and an animation whose keyframes exist', () => {
   const css = readSrc('src/renderer/css/states.css');
   const rules = [...css.matchAll(/\.progress-bar\.indeterminate\s*\{([^}]*)\}/g)];

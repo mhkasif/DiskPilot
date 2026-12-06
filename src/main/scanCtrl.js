@@ -4,10 +4,12 @@
 // (the window is gone). The last two discard the result and override 'user'; between those two
 // the first one wins.
 
+const { createLiveState } = require('./liveSlots');
+
 const REASONS = ['user', 'superseded', 'window'];
 
 function createCtrl() {
-  return { cancelled: false, reason: null, yieldCounter: 0, items: 0, bytes: 0, currentPath: '' };
+  return { cancelled: false, reason: null, yieldCounter: 0, items: 0, bytes: 0, currentPath: '', live: createLiveState() };
 }
 
 function cancelScanCtrl(ctrl, reason) {
