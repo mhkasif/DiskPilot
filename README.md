@@ -1,272 +1,253 @@
 <p align="center">
-  <img src="assets/playstore.png" alt="DiskPilot Logo" width="96" height="96" />
+  <img src="assets/playstore.png" alt="DiskPilot logo" width="96" height="96" />
 </p>
 
 <h1 align="center">DiskPilot</h1>
 
 <p align="center">
-  <b>Free Cross-Platform Disk Space Analyzer</b><br/>
-  macOS • Windows • Linux<br/><br/>
-  Visualize what’s eating your storage — and reclaim it.
+  <b>See every byte. Reclaim your disk.</b><br/>
+  A free, open-source disk space analyzer for macOS, Windows and Linux.
 </p>
 
 <p align="center">
-  Built by <b>Haseeb (MHKASIF)</b>
-</p>
-
-<p align="center">
-  <a href="https://mhkasif.github.io/DiskPilot/">🌐 Official Website</a> •
-  <a href="https://github.com/mhkasif/DiskPilot/releases">⬇ Download</a>
+  <a href="https://mhkasif.github.io/DiskPilot/"><b>Website</b></a> ·
+  <a href="https://github.com/mhkasif/DiskPilot/releases/latest"><b>Download</b></a> ·
+  <a href="https://mhkasif.github.io/DiskPilot/#faq">FAQ</a> ·
+  <a href="https://mhkasif.github.io/DiskPilot/blog/">Blog</a>
 </p>
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue" />
   <img alt="Electron" src="https://img.shields.io/badge/electron-33-47848f?logo=electron&logoColor=white" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green" />
+  <img alt="Latest release" src="https://img.shields.io/github/v/release/mhkasif/DiskPilot" />
+</p>
+
+<p align="center">
+  <img src="docs/img/light-tree.webp" alt="DiskPilot tree view showing folders sorted by size with color-coded size bars" width="900" />
 </p>
 
 ---
 
 ## What is DiskPilot?
 
-DiskPilot is a fast, native-feeling disk space analyzer for:
+Your OS shows you a storage bar. DiskPilot shows you **where the space actually went** — every folder and file, sorted by size — and gives you the tools to clean it up.
 
-- macOS (Intel + Apple Silicon)
-- Windows x64
-- Linux (AppImage + .deb)
+It scans any drive or folder, counts real on-disk usage (allocated blocks, hard links counted once), and lets you explore the result as a tree, a treemap, a bar chart or a pie chart. Then six built-in tools help you find duplicates, sweep developer junk, spot forgotten files and track growth over time.
 
-It scans any directory, calculates real file sizes (with hardlink
-deduplication), and visualizes storage usage through a powerful tree view and
-treemap.
-
-No cloud. No tracking. No subscriptions. Just a fast, free storage analysis
-tool.
+No account. No subscription. Your files never leave your computer.
 
 ---
 
-## Why DiskPilot?
+## Features
 
-Most operating systems show abstract storage bars — but don’t tell you exactly
-_where_ your space is going.
+### See what's using your disk
 
-DiskPilot gives you:
+- **Deep scan** — recursively walks any drive or folder, with live current path, size found, scan rate and ETA. Cancel any time.
+- **Accurate totals** — sizes come from allocated blocks (the same numbers as `du`), and hard-linked files are counted once.
+- **Tree view** — virtual scrolling for millions of rows; sortable **Size, Allocated, Files, Folders, Last Modified** columns; resizable columns that remember their width; color-coded size bars.
+- **Treemap** — squarified layout; click to drill into any folder, breadcrumbs to climb back out.
+- **Bar chart & pie chart** — rank the biggest items in a folder or see each one's share.
+- **Search & filter** — by name, `ext:mp4`, minimum size `>500MB`, or regex `/\.log$/`.
+- **Any drive or folder** — volume picker, typed path or browse dialog; internal disks, external drives, USB sticks and mounted network shares.
+- **Units** — Auto, GB, MB, KB or bytes.
 
-- Precise folder-level disk usage
-- Visual treemap for instant space hog detection
-- Accurate size calculation (no double-counting hardlinks)
-- High performance even with millions of files
-- Native experience across Windows, macOS, and Linux
+### Clean it up
 
----
+- **Safe delete** — move to Trash / Recycle Bin or delete permanently, with confirmation, progress and cancel.
+- **Multi-selection** — click, Shift+click, Cmd/Ctrl+click, Shift+arrows; combined size shown.
+- **Context menu** — Open, Show in Finder / Explorer, Copy Path, Delete.
+- **Quick Look** — press Space to preview on macOS (opens in the default app on Windows/Linux).
 
-## Features – What Makes DiskPilot Powerful
+### Six tools (Tools menu)
 
-- **Deep Disk Scan** — Recursively walks any folder in seconds with live scan rate (GB/s) & elapsed time
-- **Hardlink Deduplication** — Byte-accurate real disk usage calculation without double-counting
-- **Interactive Treemap Visualization** — Squarified treemap layout with click-to-drill-down and breadcrumb navigation
-- **Tree View & Virtual Scrolling** — Sortable columns (Size, Allocated, Files, Folders, Last Modified) handling millions of rows without lag
-- **Duplicate File Finder** — Find and remove exact byte-for-byte duplicate files scattered across drives
-- **Junk Sweeper** — Clean up hidden system caches, package manager caches, and build directories (like `node_modules`) with one click
-- **Forgotten Files** — Quickly identify large files that haven't been opened or modified in months or years
-- **Delete Management** — Safe removal via system Trash or permanent deletion with progress modal and cancel support
-- **Multi-Selection & Bulk Actions** — Click, Shift+Click, Ctrl/Cmd+Click, Shift+Arrow to select and delete in bulk
-- **Column Resizing** — Widths persist across sessions
-- **Dark & Light Mode** — Follows OS appearance automatically or choose manually
-- **Keyboard-First Navigation** — Smooth navigation with arrow keys, Enter, Delete, Escape, and shortcuts
-- **Native Context Menu** — Open, Show in Finder/Explorer, Copy Path, Delete
-- **Cross-Platform Builds** — macOS Universal (.dmg), Windows NSIS installer, Linux AppImage + .deb
+| Tool | What it does |
+| --- | --- |
+| **Duplicate Finder** | Byte-for-byte duplicates: same size → SHA-256 of first 64 KB → full SHA-256. Smart Select keeps the newest, oldest or shallowest copy. |
+| **Junk Sweeper** | Build artifacts (`node_modules`, `dist`, `build`, `.next`, `target`, `.gradle`, `DerivedData`, `__pycache__`, `.pytest_cache`, `.turbo`, `vendor`), package caches (npm, Yarn, pnpm, pip, Homebrew), system caches & logs. System items are unchecked by default. |
+| **File Types** | Space by category: videos, archives, images, audio, code, documents, executables, other. |
+| **Top 100 Files** | The hundred largest files in the scan, wherever they are. |
+| **Forgotten Files** | Large files not modified in 1, 3, 6 or 12 months, with a minimum-size filter. |
+| **Snapshots & Growth** | Save a scan, then compare two snapshots to see which folders grew or shrank. |
+
+### Feels native
+
+- Light, dark or auto theme (follows the OS).
+- Keyboard-first navigation (see shortcuts below).
+- Native menus and About panel.
+- Automatic updates on Windows and Linux; on macOS the update is downloaded and install steps are shown.
+- "Expand All" depth limit and optional hidden files so huge trees never freeze.
 
 ---
 
 ## Screenshots
 
-|                                     |                                     |
-| ----------------------------------- | ----------------------------------- |
-| ![Screenshot 1](screenshots/s1.png) | ![Screenshot 2](screenshots/s3.png) |
-| ![Screenshot 3](screenshots/s4.png) | ![Screenshot 4](screenshots/s5.png) |
+| | |
+| --- | --- |
+| ![Treemap view](docs/img/light-treemap.webp) | ![Pie chart view](docs/img/light-pie.webp) |
+| ![Duplicate File Finder](docs/img/light-duplicates.webp) | ![Junk Sweeper](docs/img/light-junk.webp) |
+| ![Forgotten Files](docs/img/light-forgotten.webp) | ![Dark mode](docs/img/dark-tree.webp) |
 
 ---
 
 ## Download
 
-Prebuilt binaries are available in the Releases section:
+Get the latest build from **[Releases](https://github.com/mhkasif/DiskPilot/releases/latest)** or the **[website](https://mhkasif.github.io/DiskPilot/#download)**.
 
-https://github.com/mhkasif/DiskPilot/releases
-
-Available formats:
-
-- macOS Universal `.dmg`
-- Windows x64 `.exe`
-- Linux AppImage
-- Linux `.deb`
+| Platform | Files | Requirements |
+| --- | --- | --- |
+| macOS | `DiskPilot-<version>-arm64.dmg` (Apple Silicon), `DiskPilot-<version>.dmg` (Intel) | macOS 11+ |
+| Windows | `DiskPilot-Setup-<version>.exe` (installer), `DiskPilot-<version>-win.zip` (portable) | Windows 10/11, 64-bit |
+| Linux | `DiskPilot-<version>.AppImage`, `diskpilot_<version>_amd64.deb` | x64 |
 
 ### Install
 
 #### macOS
 
-1. Download the **macOS Universal `.dmg`** file from [Releases](https://github.com/mhkasif/DiskPilot/releases).
-2. Open the `.dmg` and drag **DiskPilot** into your **Applications** folder.
-3. **First Launch (macOS Gatekeeper Note):**
-   Since DiskPilot is free & open-source, it is currently not signed with a paid Apple Developer certificate. On first launch, macOS Gatekeeper may show a warning like *"DiskPilot is damaged and can’t be opened"* or block the application.
-
-   You can easily resolve this one-time prompt using either method:
-
-   - **Option 1: Terminal (Quickest)**
-     Run this command in Terminal to clear the quarantine flag:
+1. Open the `.dmg` and drag **DiskPilot** into **Applications**.
+2. **First launch:** DiskPilot is free and not signed with a paid Apple Developer certificate, so Gatekeeper may say it's *"damaged and can't be opened"*. Fix it once with any of these:
+   - **Terminal (quickest):**
      ```bash
      xattr -cr /Applications/DiskPilot.app
      ```
-   
-   - **Option 2: System Settings (GUI)**
-     1. Open **System Settings** → **Privacy & Security**.
-     2. Scroll down to the **Security** section.
-     3. You will see *"DiskPilot was blocked from use..."* — click **"Open Anyway"**.
-     4. Confirm with your password/Touch ID and click **"Open"**.
-
-   - **Option 3: Right-Click Open**
-     1. In Finder, open the **Applications** folder.
-     2. **Right-click** (or Control+click) **DiskPilot.app** → click **"Open"** → click **"Open"** again.
-
-   *(This is a one-time step. DiskPilot will open normally on every subsequent launch.)*
+   - **System Settings:** Privacy & Security → Security → *"DiskPilot was blocked…"* → **Open Anyway**.
+   - **Right-click:** in Applications, Control-click **DiskPilot.app** → **Open** → **Open**.
 
 #### Windows
 
-1. Download the `.exe` installer from [Releases](https://github.com/mhkasif/DiskPilot/releases).
-2. Run the installer — DiskPilot will install and launch automatically.
+Run the `.exe` installer — DiskPilot installs and launches. Or unzip the portable build and run `DiskPilot.exe`.
 
 #### Linux
 
-- **AppImage:** Download, make executable, and run:
-  ```bash
-  chmod +x DiskPilot-*.AppImage && ./DiskPilot-*.AppImage
-  ```
-- **Debian / Ubuntu:** Download the `.deb` and install:
-  ```bash
-  sudo dpkg -i diskpilot_*.deb
-  ```
+```bash
+# AppImage
+chmod +x DiskPilot-*.AppImage && ./DiskPilot-*.AppImage
+
+# Debian / Ubuntu
+sudo dpkg -i diskpilot_*.deb
+```
 
 ---
 
-## Getting Started (Development)
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| ↑ / ↓ | Move selection |
+| Shift + ↑ / ↓ | Extend selection |
+| → / ← | Expand / collapse folder |
+| Enter | Expand folder or open file |
+| Space | Quick Look preview |
+| Backspace / Delete | Delete selected item(s) |
+| Cmd/Ctrl + Click | Toggle selection |
+| Shift + Click | Range select |
+| Esc | Close context menu |
+| Cmd+O / Ctrl+O | Scan a directory |
+| F5 | Refresh current scan |
+
+### Filter syntax
+
+| Query | Matches |
+| --- | --- |
+| `invoice` | Names containing "invoice" |
+| `ext:mp4` | Files with that extension |
+| `>500MB` | Items larger than a size (`B`, `KB`, `MB`, `GB`) |
+| `/regex/` | Names matching a regular expression (case-insensitive) |
+
+---
+
+## Privacy
+
+Scanning, hashing and deletion all run locally — DiskPilot never uploads your files or their contents. The app sends basic usage analytics (app start, scan and view events, OS, app version and approximate location) via Google Analytics to help guide development. See [`src/main/analytics.js`](src/main/analytics.js) for exactly what is sent.
+
+---
+
+## Development
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18+ (tests need Node.js ≥ 20.6)
 - npm 9+
 
-Tests run with `npm test` and need Node.js ≥ 20.6 (the app itself is unchanged).
+### Run
 
-### Clone & Run
+```bash
+git clone https://github.com/mhkasif/DiskPilot.git
+cd DiskPilot
+npm install
+npm start
+```
 
-Clone the repository, install dependencies, and run the app:
+> In development the dock/taskbar shows "Electron" because the app runs inside the Electron binary. Build the app to see "DiskPilot" everywhere.
 
-`git clone https://github.com/mhkasif/DiskPilot.git` `cd DiskPilot`
-`npm install` `npm start`
+### Test
 
-> Note: In development mode, the dock/taskbar shows "Electron" because the app
-> runs inside the Electron binary. Build the app to see "DiskPilot" everywhere.
+```bash
+npm test
+```
 
----
+### Build
 
-### Building
+| Command | Output |
+| --- | --- |
+| `npm run build:mac` | `.dmg` + `.zip` for Apple Silicon and Intel |
+| `npm run build:win` | NSIS installer + portable zip |
+| `npm run build:linux` | AppImage + `.deb` |
+| `npm run build` | Current platform |
 
-Install dependencies first:
+Distributables are written to `dist/`.
 
-`npm install`
-
-| Command               | Output                     |
-| --------------------- | -------------------------- |
-| `npm run build:mac`   | Universal `.dmg` for macOS |
-| `npm run build:win`   | NSIS installer for Windows |
-| `npm run build:linux` | AppImage + `.deb`          |
-| `npm run build`       | Build for current platform |
-
-Distributables are written to the `dist/` folder.
-
----
-
-### Project Structure
+### Project structure
 
 ```
-diskpilot/
-├── assets/
+DiskPilot/
+├── assets/                 App icons
+├── docs/                   Website (GitHub Pages): landing page, blog, images
+│   ├── css/  js/  img/
+│   └── blog/               Generated by scripts/build-blog.js
+├── blog/                   Blog sources (Markdown posts, config)
+├── scripts/build-blog.js   Static blog + sitemap generator
 ├── src/
-│   ├── main/
-│   │   ├── index.js
-│   │   ├── menu.js
-│   │   └── ipc/
-│   │       ├── filesystem.js
-│   │       ├── scanner.js
-│   │       └── fileops.js
-│   ├── preload/
-│   │   └── index.js
-│   └── renderer/
-│       ├── index.html
-│       ├── css/
-│       └── js/
-│           ├── app.js
-│           ├── tree.js
-│           ├── treemap.js
-│           ├── scan.js
-│           └── ...
-└── package.json
+│   ├── main/               Electron main process
+│   │   ├── index.js  menu.js  updater.js  analytics.js
+│   │   └── ipc/            scanner, filesystem, fileops, duplicates,
+│   │                       junk, snapshots, preview
+│   ├── preload/index.js    Safe bridge exposed as window.dt
+│   └── renderer/           UI (HTML, CSS, ES modules)
+└── test/                   node:test suites
 ```
 
 ---
 
-### Keyboard Shortcuts
-
-| Key                                | Action                            |
-| ---------------------------------- | --------------------------------- |
-| ↑ / ↓                              | Navigate rows                     |
-| Shift+↑ / Shift+↓                  | Extend selection                  |
-| →                                  | Expand folder / enter first child |
-| ←                                  | Collapse folder / go to parent    |
-| Enter                              | Expand folder or open file        |
-| Backspace / Delete                 | Delete selected item(s)           |
-| Cmd/Ctrl + Click                   | Toggle selection                  |
-| Shift + Click                      | Range select                      |
-| Escape                             | Close context menu                |
-| Cmd+O (macOS) / Ctrl+O (Win/Linux) | Scan directory                    |
-| F5                                 | Refresh current scan              |
-
----
-
-### Contributing
+## Contributing
 
 Contributions are welcome:
 
 1. Fork the repository
 2. Create a branch: `git checkout -b feature/my-feature`
-3. Commit changes: `git commit -m "Add my feature"`
-4. Push branch: `git push origin feature/my-feature`
+3. Commit: `git commit -m "Add my feature"`
+4. Push: `git push origin feature/my-feature`
 5. Open a Pull Request
 
 Please open an issue first for significant changes.
 
----
-
 ### Roadmap
 
-- File type filtering
-- Search within scan results
 - Export scan reports (CSV / JSON)
-- Performance improvements for network drives
+- Faster scanning on network drives
+- Code-signed macOS builds
 
 ---
 
-### License
+## License
 
-MIT — see LICENSE file for details.
+MIT — see [LICENSE](LICENSE).
 
----
+## About the author
 
-### About the Author
+DiskPilot is built and maintained by **Haseeb (MHKASIF)**, full-stack engineer and product builder.
 
-DiskPilot is built and maintained by **Haseeb (MHKASIF)** Full Stack Engineer &
-Product Builder
+- Portfolio: https://mhkasif.github.io
+- LinkedIn: https://www.linkedin.com/in/mhkasif97/
 
-Portfolio: https://mhkasif.github.io LinkedIn:
-https://www.linkedin.com/in/mhkasif97/
-
-If you find DiskPilot useful, consider starring the repository ⭐
+If DiskPilot saved you some space, please ⭐ the repository — it helps others find it.

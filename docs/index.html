@@ -2,969 +2,828 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DiskPilot – Free Disk Space Analyzer for Mac, Windows & Linux</title>
-  <meta name="description" content="Free, open-source disk space analyzer for macOS, Windows & Linux. Visualize storage usage, find large files, and free up disk space instantly. No account required." />
-  <meta name="keywords" content="disk space analyzer, storage cleaner, disk usage analyzer, free disk analyzer, storage management, macOS storage, Windows disk cleaner" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>DiskPilot — Free Disk Space Analyzer for Mac, Windows &amp; Linux</title>
+  <meta name="description" content="DiskPilot is a free, open-source disk space analyzer for macOS, Windows and Linux. See what's using your storage with a treemap, find duplicates, sweep junk and free up space fast." />
+  <meta name="keywords" content="disk space analyzer, disk usage analyzer, free up disk space, storage analyzer mac, windows disk space analyzer, linux disk usage, duplicate file finder, treemap, large file finder, clean node_modules, TreeSize alternative, WinDirStat alternative, DaisyDisk alternative" />
   <meta name="author" content="Haseeb (MHKASIF)" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#fbfbfd" />
   <link rel="canonical" href="https://mhkasif.github.io/DiskPilot/" />
-  <link rel="me" href="https://github.com/mhkasif">
-<link rel="me" href="https://www.linkedin.com/in/mhkasif97/">
-  <!-- Open Graph (Facebook, LinkedIn, WhatsApp) -->
+  <link rel="me" href="https://github.com/mhkasif" />
+  <link rel="me" href="https://www.linkedin.com/in/mhkasif97/" />
+
+  <!-- Open Graph -->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DiskPilot" />
   <meta property="og:url" content="https://mhkasif.github.io/DiskPilot/" />
-  <meta property="og:title" content="DiskPilot – Free Disk Space Analyzer for Mac, Windows & Linux" />
-  <meta property="og:description" content="Visualize what's eating your storage, find large files, and reclaim disk space instantly. Free, open-source, no account required." />
+  <meta property="og:title" content="DiskPilot — See every byte. Reclaim your disk." />
+  <meta property="og:description" content="Free, open-source disk space analyzer for Mac, Windows & Linux. Treemap, duplicate finder, junk sweeper, snapshots and more." />
   <meta property="og:image" content="https://mhkasif.github.io/DiskPilot/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:site_name" content="DiskPilot" />
-  <!-- Twitter Card -->
+  <meta property="og:image:alt" content="DiskPilot disk space analyzer showing a folder tree with size bars" />
+  <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="DiskPilot – Free Disk Space Analyzer" />
-  <meta name="twitter:description" content="Visualize storage usage, find large files, and free up disk space. Works on macOS, Windows & Linux." />
+  <meta name="twitter:title" content="DiskPilot — Free Disk Space Analyzer" />
+  <meta name="twitter:description" content="See what's eating your storage and reclaim it. Free & open source for macOS, Windows and Linux." />
   <meta name="twitter:image" content="https://mhkasif.github.io/DiskPilot/og-image.png" />
-  <!-- JSON-LD Schema -->
+
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" as="image" href="img/light-tree.webp" type="image/webp" fetchpriority="high" />
+  <link rel="stylesheet" href="css/site.css" />
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "DiskPilot",
-    "description": "Free disk space analyzer for macOS, Windows, and Linux",
-    "url": "https://mhkasif.github.io/DiskPilot/",
-    "applicationCategory": "UtilityApplication",
-    "operatingSystem": ["macOS", "Windows", "Linux"],
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "author": {
-      "@type": "Person",
-      "name": "Haseeb",
-      "alternateName": "MHKASIF",
-      "url": "https://mhkasif.github.io"
-    }
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
+    "@graph": [
       {
-        "@type": "Question",
-        "name": "Is DiskPilot really free?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes, DiskPilot is 100% free and open source under the MIT license. There are no hidden costs, subscriptions, or premium tiers."
+        "@type": "WebSite",
+        "@id": "https://mhkasif.github.io/DiskPilot/#website",
+        "name": "DiskPilot",
+        "url": "https://mhkasif.github.io/DiskPilot/",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://mhkasif.github.io/DiskPilot/#app",
+        "name": "DiskPilot",
+        "description": "Free, open-source disk space analyzer for macOS, Windows and Linux with tree view, treemap, bar and pie charts, duplicate finder, junk sweeper, forgotten-file finder and scan snapshots.",
+        "url": "https://mhkasif.github.io/DiskPilot/",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Disk space analyzer",
+        "operatingSystem": "macOS 11+, Windows 10+, Linux",
+        "softwareVersion": "2.1.4",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "downloadUrl": "https://github.com/mhkasif/DiskPilot/releases/latest",
+        "image": "https://mhkasif.github.io/DiskPilot/og-image.png",
+        "screenshot": [
+          "https://mhkasif.github.io/DiskPilot/img/light-tree.webp",
+          "https://mhkasif.github.io/DiskPilot/img/light-treemap.webp",
+          "https://mhkasif.github.io/DiskPilot/img/light-duplicates.webp",
+          "https://mhkasif.github.io/DiskPilot/img/light-junk.webp"
+        ],
+        "featureList": [
+          "Fast recursive disk scan with live rate and ETA",
+          "Hardlink-aware, allocated-size accurate totals",
+          "Tree view with virtual scrolling and sortable columns",
+          "Squarified treemap, bar chart and pie chart views",
+          "Search and filter by extension, size or regex",
+          "Duplicate file finder (SHA-256)",
+          "Developer and system junk sweeper",
+          "File type breakdown",
+          "Top 100 largest files",
+          "Forgotten files finder",
+          "Scan snapshots and growth comparison",
+          "Move to Trash or permanent delete with multi-select",
+          "Quick Look preview, keyboard navigation, dark and light mode"
+        ],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": {
+          "@type": "Person",
+          "name": "Haseeb",
+          "alternateName": "MHKASIF",
+          "url": "https://github.com/mhkasif",
+          "sameAs": ["https://github.com/mhkasif", "https://www.linkedin.com/in/mhkasif97/"]
         }
       },
       {
-        "@type": "Question",
-        "name": "Which operating systems does DiskPilot support?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "DiskPilot runs on macOS 11 and later, Windows 10 and later, and most Linux distributions. Download the DMG for Mac, EXE for Windows, or AppImage/deb for Linux."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How is DiskPilot different from built-in storage tools?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "DiskPilot provides a full folder tree with size bars, interactive treemap/bar/pie chart visualizations, multi-selection, and direct file deletion — all in one fast interface."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does DiskPilot collect my data?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "No. DiskPilot scans your disk locally on your machine. It does not upload file names, sizes, or any personal data to external servers."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I scan external drives and USB devices?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. You can scan any mounted drive or folder — internal disks, external hard drives, USB sticks, network shares, or any accessible path."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How do I open DiskPilot on macOS if it says 'damaged' or blocked?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Because DiskPilot is free and open-source, it is not signed with an Apple Developer certificate. You can easily open it by running 'xattr -cr /Applications/DiskPilot.app' in Terminal, or by going to System Settings > Privacy & Security and clicking 'Open Anyway'."
-        }
+        "@type": "FAQPage",
+        "@id": "https://mhkasif.github.io/DiskPilot/#faq",
+        "mainEntity": [
+          { "@type": "Question", "name": "Is DiskPilot really free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. DiskPilot is 100% free and open source under the MIT license. There are no subscriptions, premium tiers, accounts or feature limits." } },
+          { "@type": "Question", "name": "Which operating systems does DiskPilot support?", "acceptedAnswer": { "@type": "Answer", "text": "DiskPilot runs on macOS 11 and later (separate builds for Apple Silicon and Intel), Windows 10 and later (installer or portable zip), and Linux (AppImage or .deb)." } },
+          { "@type": "Question", "name": "How do I find out what is taking up space on my disk?", "acceptedAnswer": { "@type": "Answer", "text": "Open DiskPilot, pick a drive or folder and click Scan. Folders are sorted by size with color-coded bars, so the biggest space users are at the top. Switch to the treemap, bar or pie chart to see the same data visually, or open Tools > Top 100 Files to list the largest individual files." } },
+          { "@type": "Question", "name": "Is it safe to delete files with DiskPilot?", "acceptedAnswer": { "@type": "Answer", "text": "DiskPilot asks before deleting and lets you choose between moving items to the Trash or Recycle Bin, or deleting them permanently. Deletion shows progress and can be cancelled. In the Junk Sweeper, system caches and logs are left unchecked by default so you review them first." } },
+          { "@type": "Question", "name": "How does the duplicate file finder work?", "acceptedAnswer": { "@type": "Answer", "text": "DiskPilot groups files of identical size, compares a SHA-256 hash of the first 64 KB, then confirms matches with a full SHA-256 hash. Only byte-for-byte identical files are reported. Smart Select can keep the newest, oldest or shallowest copy of each group." } },
+          { "@type": "Question", "name": "What does the Junk Sweeper clean?", "acceptedAnswer": { "@type": "Answer", "text": "It finds developer build artifacts such as node_modules, dist, build, .next, target, .gradle, DerivedData, __pycache__, .pytest_cache, .turbo and vendor, package manager caches for npm, Yarn, pnpm, pip and Homebrew, and system caches and logs. You choose exactly what to remove." } },
+          { "@type": "Question", "name": "Why does DiskPilot report different sizes than Finder or File Explorer?", "acceptedAnswer": { "@type": "Answer", "text": "DiskPilot measures actual disk usage from allocated blocks, the same way the du command does, instead of logical file size. Hard-linked files are counted once, so totals are not inflated by double counting." } },
+          { "@type": "Question", "name": "Can I scan external drives, USB sticks and network shares?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Choose any mounted volume from the drive picker or type or browse to any folder path, including external disks, USB drives and mounted network shares." } },
+          { "@type": "Question", "name": "Does DiskPilot upload my files?", "acceptedAnswer": { "@type": "Answer", "text": "No. Scanning, hashing and cleanup all run locally on your computer and your files never leave it. DiskPilot does send basic usage analytics, such as app start and scan events with the OS, app version and approximate location, to help improve the app. The full source code is on GitHub." } },
+          { "@type": "Question", "name": "macOS says DiskPilot is damaged or can't be opened. What do I do?", "acceptedAnswer": { "@type": "Answer", "text": "DiskPilot is free and not signed with a paid Apple Developer certificate, so Gatekeeper may block the first launch. Run xattr -cr /Applications/DiskPilot.app in Terminal, or open System Settings > Privacy & Security and click Open Anyway." } },
+          { "@type": "Question", "name": "Is DiskPilot a good alternative to TreeSize, WinDirStat, WizTree or DaisyDisk?", "acceptedAnswer": { "@type": "Answer", "text": "DiskPilot does the same core job as those disk usage analyzers: it scans a drive, shows which folders and files use the most space, and lets you clean them up. It is free, open source and runs on macOS, Windows and Linux, and it adds a duplicate finder, junk sweeper, forgotten-file finder and scan snapshots." } },
+          { "@type": "Question", "name": "What are scan snapshots?", "acceptedAnswer": { "@type": "Answer", "text": "A snapshot saves the results of a scan. Later, select two snapshots and DiskPilot compares them to show which folders grew or shrank, so you can spot what is quietly filling your disk." } },
+          { "@type": "Question", "name": "Does DiskPilot update itself?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. On Windows and Linux updates download and install automatically. On macOS DiskPilot downloads the update and shows the short manual install steps, because the app is not code-signed." } }
+        ]
       }
     ]
   }
   </script>
-  <link rel="icon" href="favicon.ico" />
-  <!-- Google Analytics -->
+
   <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-49XNFC5HBF"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-49XNFC5HBF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-49XNFC5HBF');
+  </script>
 
-  gtag('config', 'G-49XNFC5HBF');
-</script>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --accent : #0071e3;
-      --accent2: #34d399;
-      --bg     : #09090b;
-      --surface: #18181b;
-      --border : #27272a;
-      --text   : #f4f4f5;
-      --text2  : #a1a1aa;
-      --text3  : #71717a;
-      --radius : 16px;
-    }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-      background: var(--bg); color: var(--text);
-      line-height: 1.6; overflow-x: hidden;
-    }
-
-    /* ── NAV ── */
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 40px; height: 60px;
-      background: rgba(9,9,11,.85);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-logo {
-      display: flex; align-items: center; gap: 10px;
-      font-weight: 700; font-size: 17px; color: var(--text); text-decoration: none;
-    }
-    .nav-logo img { width: 28px; height: 28px; border-radius: 7px; }
-    .nav-links { display: flex; align-items: center; gap: 28px; }
-    .nav-links a {
-      color: var(--text2); text-decoration: none; font-size: 14px;
-      transition: color .15s;
-    }
-    .nav-links a:hover { color: var(--text); }
-    .nav-cta {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 8px 16px; border-radius: 8px;
-      background: var(--accent); color: #fff !important;
-      font-weight: 500; font-size: 14px; text-decoration: none;
-      transition: opacity .15s;
-    }
-    .nav-cta:hover { opacity: .88; }
-
-    /* ── HERO ── */
-    .hero {
-      min-height: 100vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      text-align: center; padding: 100px 24px 80px;
-      position: relative; overflow: hidden;
-    }
-
-    /* animated gradient background */
-    .hero-bg {
-      position: absolute; inset: 0; z-index: 0;
-      background: radial-gradient(ellipse 80% 60% at 50% -10%,
-        rgba(0,113,227,.18) 0%, transparent 70%),
-        radial-gradient(ellipse 60% 40% at 80% 80%,
-        rgba(52,211,153,.10) 0%, transparent 60%);
-      animation: heroGlow 8s ease-in-out infinite alternate;
-    }
-    @keyframes heroGlow {
-      from { opacity: .7; }
-      to   { opacity: 1; }
-    }
-
-    /* grid overlay */
-    .hero-grid {
-      position: absolute; inset: 0; z-index: 0; pointer-events: none;
-      background-image:
-        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-      background-size: 60px 60px;
-      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
-    }
-
-    .hero-content { position: relative; z-index: 1; max-width: 800px; }
-
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 14px; border-radius: 20px;
-      border: 1px solid rgba(0,113,227,.35);
-      background: rgba(0,113,227,.12);
-      color: #60a5fa; font-size: 13px; font-weight: 500;
-      margin-bottom: 28px;
-      animation: fadeInUp .6s ease both;
-    }
-    .hero-badge span { width: 7px; height: 7px; border-radius: 50%; background: #60a5fa; display: inline-block; animation: pulse 2s ease infinite; }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; } 50% { opacity: .4; }
-    }
-
-    h1 {
-      font-size: clamp(48px, 8vw, 88px);
-      font-weight: 800; letter-spacing: -2px; line-height: 1.05;
-      margin-bottom: 24px;
-      animation: fadeInUp .7s .1s ease both;
-    }
-    .gradient-text {
-      background: linear-gradient(135deg, #60a5fa 0%, #34d399 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .hero-sub {
-      font-size: clamp(17px, 2.5vw, 21px); color: var(--text2);
-      max-width: 560px; margin: 0 auto 40px;
-      animation: fadeInUp .7s .2s ease both;
-    }
-
-    .hero-actions {
-      display: flex; align-items: center; justify-content: center; gap: 14px;
-      flex-wrap: wrap;
-      animation: fadeInUp .7s .3s ease both;
-    }
-    .btn-primary {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 14px 28px; border-radius: 12px;
-      background: var(--accent); color: #fff;
-      font-weight: 600; font-size: 15px; text-decoration: none;
-      transition: transform .15s, box-shadow .15s;
-      box-shadow: 0 0 30px rgba(0,113,227,.35);
-    }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(0,113,227,.5); }
-    .btn-outline {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 13px 24px; border-radius: 12px;
-      border: 1px solid var(--border); color: var(--text);
-      font-weight: 500; font-size: 15px; text-decoration: none;
-      transition: background .15s, transform .15s;
-    }
-    .btn-outline:hover { background: var(--surface); transform: translateY(-2px); }
-
-    .hero-platforms {
-      margin-top: 48px; color: var(--text3); font-size: 13px;
-      animation: fadeInUp .7s .4s ease both;
-    }
-    .platform-tags { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-    .platform-tag {
-      padding: 4px 12px; border-radius: 20px;
-      border: 1px solid var(--border); background: var(--surface);
-      font-size: 12px; color: var(--text2);
-    }
-
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ── APP PREVIEW / MOCK ── */
-    .preview-section {
-      padding: 0 24px 100px; display: flex; justify-content: center;
-      position: relative;
-    }
-    .app-window {
-      --preview-scale: 1;
-      width: 100%; max-width: 960px; min-width: 640px; border-radius: 14px;
-      border: 1px solid var(--border);
-      background: #111113;
-      box-shadow: 0 40px 120px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04);
-      overflow: hidden;
-      animation: windowFloat 6s ease-in-out infinite alternate;
-      transform: scale(var(--preview-scale)) perspective(1200px) rotateX(2deg);
-    }
-    @keyframes windowFloat {
-      from { transform: scale(var(--preview-scale)) perspective(1200px) rotateX(2deg) translateY(0); }
-      to   { transform: scale(var(--preview-scale)) perspective(1200px) rotateX(2deg) translateY(-8px); }
-    }
-
-    .window-titlebar {
-      height: 44px; background: #1c1c1e;
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; padding: 0 14px; gap: 8px;
-    }
-    .dot { width: 12px; height: 12px; border-radius: 50%; }
-    .dot-r { background: #ff5f57; }
-    .dot-y { background: #ffbd2e; }
-    .dot-g { background: #28c840; }
-
-    .window-toolbar {
-      height: 46px; background: #1c1c1e;
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; padding: 0 14px; gap: 8px;
-    }
-    .wt-btn {
-      height: 26px; padding: 0 12px; border-radius: 6px;
-      border: 1px solid #3a3a3c; background: #2c2c2e;
-      color: #f4f4f5; font-size: 12px; display: flex; align-items: center; gap: 5px;
-      flex-shrink: 0; white-space: nowrap;
-    }
-    .wt-btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .wt-path {
-      flex: 1; min-width: 0; height: 26px; border-radius: 6px;
-      border: 1px solid #3a3a3c; background: #2c2c2e;
-      display: flex; align-items: center; padding: 0 10px;
-      font-size: 12px; color: var(--text2);
-      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    }
-
-    .window-header {
-      height: 28px; background: #161618;
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: center;
-    }
-    .wh-cell {
-      padding: 0 10px; font-size: 10px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .4px;
-      color: #71717a; border-right: 1px solid var(--border);
-    }
-    .wh-name  { flex: 1; }
-    .wh-bar   { width: 140px; }
-    .wh-size  { width: 80px; text-align: right; }
-    .wh-files { width: 66px; text-align: right; }
-    .wh-mtime { width: 120px; }
-
-    .window-rows { padding: 4px 0; }
-    .window-row {
-      height: 26px; display: flex; align-items: center;
-      padding: 0 0 0 8px; border-bottom: 1px solid transparent;
-      transition: background .08s;
-    }
-    .window-row:nth-child(even) { background: rgba(255,255,255,.02); }
-    .window-row.selected { background: rgba(0,113,227,.25); }
-    .wr-name {
-      flex: 1; font-size: 12.5px; color: var(--text);
-      display: flex; align-items: center; gap: 6px; overflow: hidden;
-    }
-    .wr-icon { font-size: 14px; flex-shrink: 0; font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; line-height: 1; }
-    .wr-icon svg { display: inline-block; vertical-align: middle; }
-    .wr-indent { display: inline-block; }
-    .wr-bar   { width: 140px; padding: 0 8px; }
-    .wr-size  { width: 80px; font-size: 11.5px; color: var(--text2); text-align: right; padding-right: 8px; font-variant-numeric: tabular-nums; }
-    .wr-files { width: 66px; font-size: 11.5px; color: var(--text2); text-align: right; padding-right: 8px; }
-    .wr-mtime { width: 120px; font-size: 11px; color: var(--text3); padding-left: 4px; }
-
-    .bar-track { height: 8px; background: #2c2c2e; border-radius: 4px; overflow: hidden; }
-    .bar-fill  { height: 100%; border-radius: 4px; }
-    .f1 { background: linear-gradient(90deg,#ef4444,#f97316); }
-    .f2 { background: linear-gradient(90deg,#f59e0b,#fbbf24); }
-    .f3 { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
-    .f4 { background: linear-gradient(90deg,#10b981,#34d399); }
-
-    /* Animated scanning row */
-    .scan-shimmer {
-      background: linear-gradient(90deg, #1c1c1e 25%, #2a2a2c 50%, #1c1c1e 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 4px; height: 8px;
-    }
-    @keyframes shimmer {
-      from { background-position: 200% 0; }
-      to   { background-position: -200% 0; }
-    }
-
-    /* ── FEATURES ── */
-    .section { padding: 100px 24px; }
-    .section-inner { max-width: 1100px; margin: 0 auto; }
-
-    .section-label {
-      text-align: center; font-size: 13px; font-weight: 600;
-      letter-spacing: .6px; text-transform: uppercase;
-      color: var(--accent); margin-bottom: 12px;
-    }
-    h2 {
-      text-align: center; font-size: clamp(32px, 5vw, 52px);
-      font-weight: 800; letter-spacing: -1.5px;
-      margin-bottom: 16px; line-height: 1.1;
-    }
-    .section-sub {
-      text-align: center; color: var(--text2);
-      font-size: clamp(16px, 2vw, 18px); max-width: 540px;
-      margin: 0 auto 60px;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-    }
-    .feature-card {
-      padding: 28px; border-radius: var(--radius);
-      border: 1px solid var(--border); background: var(--surface);
-      transition: border-color .2s, transform .2s, box-shadow .2s;
-      animation: fadeInUp .5s ease both;
-    }
-    .feature-card:hover {
-      border-color: rgba(0,113,227,.4);
-      transform: translateY(-4px);
-      box-shadow: 0 20px 60px rgba(0,0,0,.4);
-    }
-    .feature-icon {
-      width: 48px; height: 48px; border-radius: 12px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px; margin-bottom: 18px;
-    }
-    .feature-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
-    .feature-card p { font-size: 14px; color: var(--text2); line-height: 1.65; }
-
-    /* ── STATS ── */
-    .stats-section {
-      padding: 80px 24px;
-      background: linear-gradient(135deg, rgba(0,113,227,.07) 0%, rgba(52,211,153,.07) 100%);
-      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-    }
-    .stats-grid {
-      max-width: 900px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 40px; text-align: center;
-    }
-    .stat-number {
-      display: inline-block;
-      font-size: clamp(40px, 6vw, 64px); font-weight: 800;
-      letter-spacing: -1px; line-height: 1.1;
-      padding: 0 .15em;
-      background: linear-gradient(135deg, #60a5fa, #34d399);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .stat-label { font-size: 14px; color: var(--text2); margin-top: 8px; }
-
-    /* ── TREEMAP DEMO ── */
-    .treemap-demo {
-      width: 100%; max-width: 700px; height: 380px;
-      border-radius: 14px; overflow: hidden;
-      border: 1px solid var(--border);
-      position: relative; margin: 0 auto;
-    }
-    .tm-demo-cell {
-      position: absolute; box-sizing: border-box;
-      border: 2px solid #09090b; border-radius: 6px;
-      display: flex; align-items: center; justify-content: center;
-      flex-direction: column; gap: 4px;
-      font-size: 13px; font-weight: 600; color: rgba(255,255,255,.9);
-      text-shadow: 0 1px 3px rgba(0,0,0,.4);
-      cursor: pointer; transition: filter .15s;
-      animation: tmFadeIn .5s ease both;
-    }
-    .tm-demo-cell:hover { filter: brightness(1.18); }
-    .tm-demo-cell span { font-size: 11px; font-weight: 400; opacity: .8; }
-    @keyframes tmFadeIn {
-      from { opacity: 0; transform: scale(.95); }
-      to   { opacity: 1; transform: scale(1); }
-    }
-
-    /* ── CTA SECTION ── */
-    .cta-section {
-      padding: 120px 24px; text-align: center;
-      position: relative; overflow: hidden;
-    }
-    .cta-glow {
-      position: absolute; top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      width: 600px; height: 300px; border-radius: 50%;
-      background: radial-gradient(ellipse, rgba(0,113,227,.2) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .cta-section h2 { margin-bottom: 20px; position: relative; }
-    .cta-section p { color: var(--text2); font-size: 18px; margin-bottom: 40px; position: relative; }
-    .cta-actions {
-      display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
-      position: relative;
-    }
-
-    /* ── FOOTER ── */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 40px 24px; text-align: center;
-      color: var(--text3); font-size: 13px;
-    }
-    footer a { color: var(--text2); text-decoration: none; }
-    footer a:hover { color: var(--text); }
-    .footer-inner {
-      max-width: 900px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 16px;
-    }
-    .footer-logo {
-      display: flex; align-items: center; gap: 8px;
-      font-weight: 700; color: var(--text2); font-size: 14px;
-    }
-    .footer-logo img { width: 22px; height: 22px; border-radius: 5px; }
-    .footer-links { display: flex; gap: 20px; }
-
-    /* ── FAQ ── */
-    .faq-list { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    .faq-item {
-      border: 1px solid var(--border); border-radius: 12px;
-      background: var(--surface); overflow: hidden;
-      transition: border-color .2s;
-    }
-    .faq-item[open] { border-color: rgba(0,113,227,.4); }
-    .faq-item summary {
-      padding: 20px 24px; cursor: pointer; font-weight: 600; font-size: 15px;
-      list-style: none; display: flex; align-items: center; justify-content: space-between;
-      color: var(--text); transition: color .15s;
-    }
-    .faq-item summary::-webkit-details-marker { display: none; }
-    .faq-item summary::after {
-      content: '+'; font-size: 20px; color: var(--text3); transition: transform .2s;
-    }
-    .faq-item[open] summary::after { content: '-'; }
-    .faq-item p {
-      padding: 0 24px 20px; font-size: 14px; color: var(--text2); line-height: 1.7;
-    }
-
-    /* ── SCROLL REVEAL ── */
-    .reveal {
-      opacity: 0; transform: translateY(30px);
-      transition: opacity .6s ease, transform .6s ease;
-    }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-
-    /* ── RESPONSIVE ── */
-    .preview-section { overflow: hidden; }
-    .app-window { transform-origin: top center; }
-
-    @media (max-width: 768px) {
-      nav { padding: 0 20px; }
-      .nav-links a:not(.nav-cta) { display: none; }
-
-      .hero { padding: 90px 20px 60px; }
-      h1 { letter-spacing: -1px; }
-
-      .stats-grid { gap: 24px; }
-      .treemap-demo { height: 260px; }
-      .section { padding: 60px 20px; }
-      .cta-section { padding: 80px 20px; }
-
-      .footer-inner { flex-direction: column; align-items: center; text-align: center; }
-      .footer-links { flex-wrap: wrap; justify-content: center; }
-    }
-
-    @media (max-width: 480px) {
-      .hero-actions { flex-direction: column; align-items: stretch; }
-      .btn-primary, .btn-outline { justify-content: center; }
-      .treemap-demo { height: 220px; }
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
 </head>
 <body>
 
-<!-- ═══════════════ NAV ═══════════════ -->
-<nav>
-  <a class="nav-logo" href="#">
-    <img src="playstore.webp" alt="DiskPilot" />
-    DiskPilot
-  </a>
-  <div class="nav-links">
-    <a href="#features">Features</a>
-    <a href="#how-it-works">How it works</a>
-    <a href="https://github.com/mhkasif/DiskPilot" target="_blank">GitHub</a>
-    <a class="nav-cta" href="https://github.com/mhkasif/DiskPilot/releases" target="_blank">
-      ↓ Download
+<!-- Reusable symbols -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M5 4v16M5 8h5M5 13h7M5 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="12" y="6.5" width="8" height="3" rx="1.5" fill="currentColor" opacity=".45"/><rect x="14" y="11.5" width="6" height="3" rx="1.5" fill="currentColor" opacity=".45"/><rect x="11" y="16.5" width="9" height="3" rx="1.5" fill="currentColor" opacity=".45"/></symbol>
+    <symbol id="i-treemap" viewBox="0 0 24 24"><rect x="3" y="3" width="9" height="12" rx="2" fill="currentColor" opacity=".85"/><rect x="14" y="3" width="7" height="6" rx="2" fill="currentColor" opacity=".6"/><rect x="14" y="11" width="7" height="10" rx="2" fill="currentColor" opacity=".4"/><rect x="3" y="17" width="9" height="4" rx="2" fill="currentColor" opacity=".3"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="2" fill="currentColor" opacity=".85"/><rect x="3" y="10" width="13" height="4" rx="2" fill="currentColor" opacity=".6"/><rect x="3" y="16" width="8" height="4" rx="2" fill="currentColor" opacity=".4"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 12V2.5A9.5 9.5 0 0 1 20.9 15.3Z" fill="currentColor" opacity=".85"/><path d="M12 12l8.9 3.3A9.5 9.5 0 0 1 3.5 16.2Z" fill="currentColor" opacity=".55"/><path d="M12 12 3.5 16.2A9.5 9.5 0 0 1 12 2.5Z" fill="currentColor" opacity=".3"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-dup" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></g></symbol>
+    <symbol id="i-broom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5M17 7l-6 6M6.5 11.5l6 6L9 21H3v-6zM5 4v3M3.5 5.5h3"/></g></symbol>
+    <symbol id="i-types" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4M12 12h9"/></g></symbol>
+    <symbol id="i-top" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h7M4 18h4M18 5v14m-3-3 3 3 3-3"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 8v4l3 2"/></g></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></g></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/></g></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13M7 16.5h.01M10 16.5h.01"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 3.5v5h-5"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-cmd" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12M6 9h12M6 15h12M9 6a3 3 0 1 0-3 3M15 6a3 3 0 1 1 3 3M9 18a3 3 0 1 1-3-3M15 18a3 3 0 1 0 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.2 10.5 4v7.3H3Zm8.5-1.4L21 2.5v8.8h-9.5ZM3 12.7h7.5V20L3 18.8Zm8.5 0H21v8.8l-9.5-1.3Z"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m7 9 3 3-3 3M12.5 15H17"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="./" aria-label="DiskPilot home">
+      <img src="playstore.webp" alt="" width="28" height="28" />DiskPilot
     </a>
+    <nav class="nav-links" aria-label="Main">
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#tools">Tools</a>
+      <a class="hide-sm" href="#faq">FAQ</a>
+      <a href="blog/">Blog</a>
+      <a class="nav-gh" href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener" aria-label="DiskPilot on GitHub"><svg><use href="#i-github"/></svg></a>
+      <a class="btn btn-primary btn-sm" href="#download">Download</a>
+    </nav>
   </div>
-</nav>
+</header>
 
-<!-- ═══════════════ HERO ═══════════════ -->
-<section class="hero">
-  <div class="hero-bg"></div>
-  <div class="hero-grid"></div>
-  <div class="hero-content">
-    <div class="hero-badge">
-      <span></span> Open Source · Free Forever
+<main>
+
+<!-- ══════════ HERO ══════════ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="eyebrow">
+      <span class="dots" aria-hidden="true"><i style="background:var(--c-coral)"></i><i style="background:var(--c-amber)"></i><i style="background:var(--c-blue)"></i><i style="background:var(--c-green)"></i></span>
+      Free &amp; open source<span class="hide-xs"> · macOS · Windows · Linux</span>
     </div>
-    <h1>
-      Free disk space<br/>
-      <span class="gradient-text">analyzer app.</span>
-    </h1>
-    <p class="hero-sub">
-      DiskPilot scans your entire drive in seconds, shows exactly which files and folders
-      are using the most storage, and lets you delete them instantly.
-    </p>
-    <div class="hero-actions">
-      <a class="btn-primary" href="https://github.com/mhkasif/DiskPilot/releases" target="_blank">
-        <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 2v10M10 12l-3-3M10 12l3-3" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M3 15h14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
-        Download Free
-      </a>
-      <a class="btn-outline" href="https://github.com/mhkasif/DiskPilot" target="_blank">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.72-4.04-1.61-4.04-1.61-.54-1.38-1.33-1.75-1.33-1.75-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.13 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.93.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
-        View on GitHub
-      </a>
+    <h1 class="h-display" id="hero-title">See every byte.<br /><span class="grad">Reclaim your disk.</span></h1>
+    <p class="lede">DiskPilot is a free disk space analyzer that maps your whole drive in seconds — then finds duplicates, sweeps developer junk and deletes what you don't need. No account. No subscription.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" id="hero-dl" href="#download"><svg><use href="#i-download"/></svg><span>Download free</span></a>
+      <a class="btn btn-ghost" href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener"><svg><use href="#i-github"/></svg>View source</a>
     </div>
-    <div class="hero-platforms">
-      Works on
-      <div class="platform-tags">
-        <span class="platform-tag">🍎 macOS 11+</span>
-        <span class="platform-tag">🪟 Windows 10+</span>
-        <span class="platform-tag">🐧 Linux</span>
+    <p class="hero-meta"><span>Version <span data-version>2.1.4</span></span><span>MIT License</span><span>Apple Silicon &amp; Intel</span></p>
+  </div>
+
+  <div class="stage" id="stage" aria-label="Interactive 3D treemap of a scanned home folder: Movies, Developer, Downloads, Photos, Documents and Music, with block height showing size" role="img">
+    <div class="stage-fallback" aria-hidden="true">
+      <svg viewBox="0 0 760 360" style="transform:perspective(900px) rotateX(52deg) rotateZ(-28deg)">
+        <g rx="10">
+          <rect x="0" y="0" width="230" height="360" rx="12" fill="#ff5a4e"/>
+          <rect x="238" y="0" width="226" height="360" rx="12" fill="#ffae33"/>
+          <rect x="472" y="0" width="288" height="128" rx="12" fill="#2f7cf6"/>
+          <rect x="472" y="136" width="288" height="110" rx="12" fill="#2fbf71"/>
+          <rect x="472" y="254" width="150" height="106" rx="12" fill="#9b5cff"/>
+          <rect x="630" y="254" width="130" height="106" rx="12" fill="#ff4fa0"/>
+        </g>
+      </svg>
+    </div>
+    <div class="stage-tip" id="stage-tip"></div>
+    <div class="stage-hint"><svg><use href="#i-eye"/></svg>Hover the blocks · drag to rotate</div>
+  </div>
+</section>
+
+<!-- ══════════ PRODUCT ══════════ -->
+<section class="product" aria-label="DiskPilot app screenshots">
+  <div class="wrap">
+    <div class="seg-wrap">
+      <div class="seg" role="tablist" aria-label="Choose a view">
+        <button role="tab" aria-selected="true" data-shot="light-tree" data-cap="Tree view — every folder sorted by size, with size bars, allocated size, file and folder counts."><svg><use href="#i-tree"/></svg>Tree</button>
+        <button role="tab" aria-selected="false" data-shot="light-treemap" data-cap="Treemap — a squarified map of your disk. Click any block to drill in."><svg><use href="#i-treemap"/></svg>Treemap</button>
+        <button role="tab" aria-selected="false" data-shot="light-bar" data-cap="Bar chart — the biggest items in the current folder, ranked."><svg><use href="#i-bars"/></svg>Bars</button>
+        <button role="tab" aria-selected="false" data-shot="light-pie" data-cap="Pie chart — each item's share of the folder at a glance."><svg><use href="#i-pie"/></svg>Pie</button>
+        <button role="tab" aria-selected="false" data-shot="dark-tree" data-dark="1" data-cap="Dark mode — follows your system, or pick Light or Dark yourself."><svg><use href="#i-moon"/></svg>Dark</button>
+      </div>
+    </div>
+    <div class="window reveal" id="product-window">
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>DiskPilot</span></div>
+      <div class="window-screen" id="product-screen">
+        <img class="on" src="img/light-tree.webp" width="1600" height="981" alt="DiskPilot tree view listing folders sorted by size with colored size bars" fetchpriority="high" data-key="light-tree" />
+      </div>
+    </div>
+    <p class="product-caption" id="product-caption" aria-live="polite">Tree view — every folder sorted by size, with size bars, allocated size, file and folder counts.</p>
+
+    <div class="stats reveal" aria-label="DiskPilot at a glance">
+      <div class="stat"><b>4</b><span>ways to see your disk</span></div>
+      <div class="stat"><b>6</b><span>built-in cleanup tools</span></div>
+      <div class="stat"><b>3</b><span>platforms, one app</span></div>
+      <div class="stat"><b>$0</b><span>forever. MIT licensed.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ FEATURES ══════════ -->
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker grad">Features</p>
+      <h2 class="h-section" id="features-title">Everything you need to take back your storage.</h2>
+      <p class="lede">Fast where it counts, precise where it matters, and simple enough to use in a minute.</p>
+    </div>
+
+    <div class="bento">
+      <!-- Deep scan -->
+      <article class="tile w4 dark reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#2f7cf6,#5b9dff)"><svg><use href="#i-scan"/></svg></div>
+        <h3>Deep scan with live progress.</h3>
+        <p>DiskPilot walks any drive or folder recursively and shows the current path, size found, scan rate and ETA as it goes. Cancel any time. Sizes come from allocated blocks — the same numbers as <code>du</code> — and hard links are counted once.</p>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 640 150">
+            <defs>
+              <linearGradient id="scanbar" x1="0" x2="1"><stop offset="0" stop-color="#2f7cf6"/><stop offset=".6" stop-color="#9b5cff"/><stop offset="1" stop-color="#ff4fa0"/></linearGradient>
+              <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <clipPath id="barclip"><rect x="0" y="62" width="640" height="10" rx="5"/></clipPath>
+            </defs>
+            <text x="0" y="20" fill="#86868b" font-size="13" font-family="ui-monospace,Menlo,monospace">/Users/alex/Developer/web-dashboard/node_modules</text>
+            <text x="0" y="48" fill="#f5f5f7" font-size="26" font-weight="700" font-family="-apple-system,Segoe UI,sans-serif">41.8 GB</text>
+            <text x="118" y="48" fill="#86868b" font-size="15" font-family="-apple-system,Segoe UI,sans-serif">scanned so far</text>
+            <rect x="0" y="62" width="640" height="10" rx="5" fill="#1c1c1f"/>
+            <g clip-path="url(#barclip)">
+              <rect x="0" y="62" width="452" height="10" fill="url(#scanbar)"/>
+              <rect x="-120" y="62" width="120" height="10" fill="url(#shine)"><animate attributeName="x" from="-120" to="460" dur="1.8s" repeatCount="indefinite"/></rect>
+            </g>
+            <g font-family="-apple-system,Segoe UI,sans-serif">
+              <rect x="0" y="94" width="150" height="52" rx="12" fill="#141417"/>
+              <text x="16" y="116" fill="#86868b" font-size="12">Scan rate</text>
+              <text x="16" y="136" fill="#f5f5f7" font-size="17" font-weight="600">1.6 GB/s</text>
+              <rect x="162" y="94" width="150" height="52" rx="12" fill="#141417"/>
+              <text x="178" y="116" fill="#86868b" font-size="12">Time left</text>
+              <text x="178" y="136" fill="#f5f5f7" font-size="17" font-weight="600">~ 9 s</text>
+              <rect x="324" y="94" width="150" height="52" rx="12" fill="#141417"/>
+              <text x="340" y="116" fill="#86868b" font-size="12">Hard links</text>
+              <text x="340" y="136" fill="#f5f5f7" font-size="17" font-weight="600">Counted once</text>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Treemap -->
+      <article class="tile w2 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#ff5a4e,#ffae33)"><svg><use href="#i-treemap"/></svg></div>
+        <h3>A treemap you can explore.</h3>
+        <p>Every block is a file or folder, sized by space used. Click to drill in, use breadcrumbs to climb back out.</p>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 300 170">
+            <rect x="0" y="0" width="122" height="170" rx="9" fill="#ff5a4e"/>
+            <rect x="126" y="0" width="98" height="104" rx="9" fill="#ffae33"/>
+            <rect x="228" y="0" width="72" height="62" rx="9" fill="#2f7cf6"/>
+            <rect x="228" y="66" width="72" height="38" rx="9" fill="#14b8c4"/>
+            <rect x="126" y="108" width="62" height="62" rx="9" fill="#2fbf71"/>
+            <rect x="192" y="108" width="60" height="62" rx="9" fill="#9b5cff"/>
+            <rect x="256" y="108" width="44" height="30" rx="7" fill="#ff4fa0"/>
+            <rect x="256" y="142" width="44" height="28" rx="7" fill="#c7c7cc"/>
+            <g fill="#fff" font-family="-apple-system,Segoe UI,sans-serif" font-weight="600" font-size="11">
+              <text x="12" y="22">Movies</text><text x="12" y="36" font-weight="400" opacity=".8">543 MB</text>
+              <text x="136" y="22">Developer</text><text x="136" y="36" font-weight="400" opacity=".8">530 MB</text>
+              <text x="236" y="20">Downloads</text>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Charts -->
+      <article class="tile w2 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#9b5cff,#ff4fa0)"><svg><use href="#i-pie"/></svg></div>
+        <h3>Bar and pie charts.</h3>
+        <p>Rank the biggest items in any folder, or see each one's share of the whole.</p>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 300 150">
+            <g transform="translate(70 75)">
+              <circle r="52" fill="none" stroke="#ff5a4e" stroke-width="22" stroke-dasharray="85 327" transform="rotate(-90)"/>
+              <circle r="52" fill="none" stroke="#ffae33" stroke-width="22" stroke-dasharray="83 327" stroke-dashoffset="-85" transform="rotate(-90)"/>
+              <circle r="52" fill="none" stroke="#2f7cf6" stroke-width="22" stroke-dasharray="46 327" stroke-dashoffset="-168" transform="rotate(-90)"/>
+              <circle r="52" fill="none" stroke="#2fbf71" stroke-width="22" stroke-dasharray="45 327" stroke-dashoffset="-214" transform="rotate(-90)"/>
+              <circle r="52" fill="none" stroke="#9b5cff" stroke-width="22" stroke-dasharray="42 327" stroke-dashoffset="-259" transform="rotate(-90)"/>
+              <circle r="52" fill="none" stroke="#ff4fa0" stroke-width="22" stroke-dasharray="26 327" stroke-dashoffset="-301" transform="rotate(-90)"/>
+              <text y="-2" text-anchor="middle" font-size="15" font-weight="700" fill="#1d1d1f" font-family="-apple-system,Segoe UI,sans-serif">2.1 GB</text>
+              <text y="14" text-anchor="middle" font-size="10" fill="#86868b" font-family="-apple-system,Segoe UI,sans-serif">total</text>
+            </g>
+            <g transform="translate(160 22)">
+              <rect width="130" height="14" rx="7" fill="#ff5a4e"/>
+              <rect y="24" width="126" height="14" rx="7" fill="#ffae33"/>
+              <rect y="48" width="72" height="14" rx="7" fill="#2f7cf6"/>
+              <rect y="72" width="70" height="14" rx="7" fill="#2fbf71"/>
+              <rect y="96" width="64" height="14" rx="7" fill="#9b5cff"/>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Tree view -->
+      <article class="tile w4 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#2fbf71,#14b8c4)"><svg><use href="#i-tree"/></svg></div>
+        <h3>A tree view built for millions of rows.</h3>
+        <p>Virtual scrolling keeps huge drives smooth. Sort by Size, Allocated, Files, Folders or Last Modified, resize columns (they remember their width), expand or collapse whole branches, and switch units between Auto, GB, MB, KB and bytes.</p>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 640 132" font-family="-apple-system,Segoe UI,sans-serif" font-size="13">
+            <g>
+              <rect x="0" y="0" width="640" height="30" rx="8" fill="#f5f5f7"/>
+              <path d="M12 12l4 4 4-4" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M30 9h6l2 2h8v9H30z" fill="#ffb340"/>
+              <text x="54" y="20" fill="#1d1d1f" font-weight="600">Developer</text>
+              <rect x="330" y="11" width="160" height="8" rx="4" fill="#e5e5ea"/><rect x="330" y="11" width="40" height="8" rx="4" fill="#ffae33"/>
+              <text x="630" y="20" text-anchor="end" fill="#1d1d1f">530.4 MB</text>
+            </g>
+            <g transform="translate(0 34)">
+              <rect x="0" y="0" width="640" height="30" rx="8" fill="#e8f0fe"/>
+              <path d="M30 12l4 4 4-4" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M48 9h6l2 2h8v9H48z" fill="#ffb340"/>
+              <text x="72" y="20" fill="#0066cc" font-weight="600">node_modules</text>
+              <rect x="330" y="11" width="160" height="8" rx="4" fill="#e5e5ea"/><rect x="330" y="11" width="134" height="8" rx="4" fill="#ff5a4e"/>
+              <text x="630" y="20" text-anchor="end" fill="#1d1d1f">154.9 MB</text>
+            </g>
+            <g transform="translate(0 68)">
+              <path d="M30 12l4 4 4-4" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" transform="rotate(-90 34 14)"/>
+              <path d="M48 9h6l2 2h8v9H48z" fill="#ffb340"/>
+              <text x="72" y="20" fill="#1d1d1f">ml-lab</text>
+              <rect x="330" y="11" width="160" height="8" rx="4" fill="#e5e5ea"/><rect x="330" y="11" width="64" height="8" rx="4" fill="#ffae33"/>
+              <text x="630" y="20" text-anchor="end" fill="#1d1d1f">210.0 MB</text>
+            </g>
+            <g transform="translate(0 100)">
+              <path d="M30 12l4 4 4-4" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" transform="rotate(-90 34 14)"/>
+              <path d="M48 9h6l2 2h8v9H48z" fill="#ffb340"/>
+              <text x="72" y="20" fill="#1d1d1f">ios-app</text>
+              <rect x="330" y="11" width="160" height="8" rx="4" fill="#e5e5ea"/><rect x="330" y="11" width="32" height="8" rx="4" fill="#2f7cf6"/>
+              <text x="630" y="20" text-anchor="end" fill="#1d1d1f">106.0 MB</text>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Filter -->
+      <article class="tile w3 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#14b8c4,#2f7cf6)"><svg><use href="#i-filter"/></svg></div>
+        <h3>Search and filter, instantly.</h3>
+        <p>Narrow a scan to exactly what you're hunting for — by name, by extension, by minimum size, or with a regular expression.</p>
+        <div class="chips">
+          <span class="chip">invoice</span>
+          <span class="chip">ext:mp4</span>
+          <span class="chip">&gt;500MB</span>
+          <span class="chip">/\.log$/</span>
+        </div>
+      </article>
+
+      <!-- Delete -->
+      <article class="tile w3 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#ff5a4e,#ff4fa0)"><svg><use href="#i-trash"/></svg></div>
+        <h3>Clean up without leaving the app.</h3>
+        <p>Select one item or hundreds — click, <kbd>Shift</kbd>-click, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>-click or <kbd>Shift</kbd>+arrows — and see the combined size. Then move it all to the Trash or delete permanently, with progress and a cancel button.</p>
+        <ul class="list-check">
+          <li>Right-click: Open, Show in Finder / Explorer, Copy Path, Delete</li>
+          <li>Asks before anything is removed</li>
+        </ul>
+      </article>
+
+      <!-- Keyboard -->
+      <article class="tile w2 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#6e6e73,#1d1d1f)"><svg><use href="#i-key"/></svg></div>
+        <h3>Keyboard-first.</h3>
+        <p>Move, expand, open, preview and delete without touching the mouse.</p>
+        <div class="keys" aria-label="Keyboard shortcuts">
+          <span class="key">↑</span><span class="key">↓</span><span class="key">←</span><span class="key">→</span>
+          <span class="key">⏎</span><span class="key">Space</span><span class="key">⌫</span><span class="key">⌘O</span><span class="key">F5</span>
+        </div>
+      </article>
+
+      <!-- Quick Look -->
+      <article class="tile w2 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#ffae33,#ff5a4e)"><svg><use href="#i-eye"/></svg></div>
+        <h3>Look before you delete.</h3>
+        <p>Press <kbd>Space</kbd> to preview the selected file with Quick Look on macOS. On Windows and Linux it opens in its default app.</p>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 300 120">
+            <rect x="40" y="8" width="220" height="108" rx="14" fill="#f5f5f7" stroke="#e5e5ea"/>
+            <rect x="56" y="22" width="188" height="66" rx="8" fill="url(#qlg)"/>
+            <defs><linearGradient id="qlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7cf6"/><stop offset="1" stop-color="#2fbf71"/></linearGradient></defs>
+            <path d="M56 78l46-30 32 22 26-14 84 30v2H56z" fill="#fff" opacity=".35"/>
+            <circle cx="214" cy="40" r="9" fill="#ffae33"/>
+            <text x="150" y="106" text-anchor="middle" font-size="11" fill="#6e6e73" font-family="-apple-system,Segoe UI,sans-serif">IMG_2014.HEIC — 5.0 MB</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Appearance -->
+      <article class="tile w2 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#1d1d1f,#6e6e73)"><svg><use href="#i-moon"/></svg></div>
+        <h3>Light, dark or auto.</h3>
+        <p>Follows your system appearance, or choose a theme. Your choice is remembered.</p>
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 300 120">
+            <defs><clipPath id="half"><rect x="150" y="0" width="150" height="120"/></clipPath></defs>
+            <rect x="20" y="6" width="260" height="108" rx="12" fill="#fff" stroke="#e5e5ea"/>
+            <g clip-path="url(#half)"><rect x="20" y="6" width="260" height="108" rx="12" fill="#1c1c1e"/></g>
+            <circle cx="36" cy="20" r="4" fill="#ff5f57"/><circle cx="48" cy="20" r="4" fill="#febc2e"/><circle cx="60" cy="20" r="4" fill="#28c840"/>
+            <g>
+              <rect x="36" y="40" width="80" height="8" rx="4" fill="#e5e5ea"/><rect x="36" y="40" width="58" height="8" rx="4" fill="#ff5a4e"/>
+              <rect x="36" y="60" width="80" height="8" rx="4" fill="#e5e5ea"/><rect x="36" y="60" width="40" height="8" rx="4" fill="#ffae33"/>
+              <rect x="36" y="80" width="80" height="8" rx="4" fill="#e5e5ea"/><rect x="36" y="80" width="22" height="8" rx="4" fill="#2f7cf6"/>
+            </g>
+            <g>
+              <rect x="174" y="40" width="80" height="8" rx="4" fill="#3a3a3c"/><rect x="174" y="40" width="58" height="8" rx="4" fill="#ff5a4e"/>
+              <rect x="174" y="60" width="80" height="8" rx="4" fill="#3a3a3c"/><rect x="174" y="60" width="40" height="8" rx="4" fill="#ffae33"/>
+              <rect x="174" y="80" width="80" height="8" rx="4" fill="#3a3a3c"/><rect x="174" y="80" width="22" height="8" rx="4" fill="#2f7cf6"/>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Drives -->
+      <article class="tile w3 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#2fbf71,#ffae33)"><svg><use href="#i-drive"/></svg></div>
+        <h3>Any drive, any folder.</h3>
+        <p>Pick a volume from the drive menu, type a path, or browse. Internal disks, external SSDs, USB sticks and mounted network shares all work. Hidden files are optional, and "Expand All" has a depth limit so huge trees never freeze the app.</p>
+      </article>
+
+      <!-- Updates -->
+      <article class="tile w3 reveal">
+        <div class="ico" style="background:linear-gradient(135deg,#2f7cf6,#9b5cff)"><svg><use href="#i-refresh"/></svg></div>
+        <h3>Always up to date.</h3>
+        <p>DiskPilot checks for new versions on its own. On Windows and Linux updates install automatically; on macOS it downloads the update and shows the two-step install.</p>
+        <ul class="list-check">
+          <li>Native menus, context menu and About panel</li>
+          <li>Separate Apple Silicon and Intel builds for macOS</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ TOOLS ══════════ -->
+<section class="section tools" id="tools" aria-labelledby="tools-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker grad">Tools</p>
+      <h2 class="h-section" id="tools-title">Six cleanup tools.<br />One click away.</h2>
+      <p class="lede">After a scan, open <strong>Tools</strong> to go beyond "what's big" and find what you can safely remove.</p>
+    </div>
+
+    <div class="tools-grid">
+      <div class="tool-tabs" role="tablist" aria-label="DiskPilot tools" aria-orientation="vertical">
+        <button class="tool-tab" role="tab" id="tt-dup" aria-controls="tp-dup" aria-selected="true">
+          <span class="ti" style="background:linear-gradient(135deg,#ff4fa0,#9b5cff)"><svg><use href="#i-dup"/></svg></span><strong>Duplicate Finder</strong><small>Exact copies, verified by hash</small>
+        </button>
+        <button class="tool-tab" role="tab" id="tt-junk" aria-controls="tp-junk" aria-selected="false" tabindex="-1">
+          <span class="ti" style="background:linear-gradient(135deg,#14b8c4,#2fbf71)"><svg><use href="#i-broom"/></svg></span><strong>Junk Sweeper</strong><small>Caches, logs and build artifacts</small>
+        </button>
+        <button class="tool-tab" role="tab" id="tt-types" aria-controls="tp-types" aria-selected="false" tabindex="-1">
+          <span class="ti" style="background:linear-gradient(135deg,#2f7cf6,#14b8c4)"><svg><use href="#i-types"/></svg></span><strong>File Types</strong><small>Space by category</small>
+        </button>
+        <button class="tool-tab" role="tab" id="tt-top" aria-controls="tp-top" aria-selected="false" tabindex="-1">
+          <span class="ti" style="background:linear-gradient(135deg,#ff5a4e,#ffae33)"><svg><use href="#i-top"/></svg></span><strong>Top 100 Files</strong><small>The largest files, anywhere</small>
+        </button>
+        <button class="tool-tab" role="tab" id="tt-old" aria-controls="tp-old" aria-selected="false" tabindex="-1">
+          <span class="ti" style="background:linear-gradient(135deg,#6e6e73,#1d1d1f)"><svg><use href="#i-clock"/></svg></span><strong>Forgotten Files</strong><small>Big files you haven't touched</small>
+        </button>
+        <button class="tool-tab" role="tab" id="tt-snap" aria-controls="tp-snap" aria-selected="false" tabindex="-1">
+          <span class="ti" style="background:linear-gradient(135deg,#9b5cff,#2f7cf6)"><svg><use href="#i-history"/></svg></span><strong>Snapshots</strong><small>Track growth over time</small>
+        </button>
+      </div>
+
+      <div>
+        <div class="tool-panel" role="tabpanel" id="tp-dup" aria-labelledby="tt-dup">
+          <h3>Duplicate File Finder</h3>
+          <p>Finds byte-for-byte identical files across the scanned folder: same size first, then a SHA-256 of the first 64&nbsp;KB, then a full SHA-256 to confirm. See wasted space per group and clear the extras.</p>
+          <ul class="list-check">
+            <li>Smart Select: keep the newest, oldest or shallowest copy</li>
+            <li>Total reclaimable space shown up front</li>
+          </ul>
+          <div class="shot"><img src="img/light-duplicates.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Duplicate File Finder showing three duplicate groups and 40 MB reclaimable" /></div>
+        </div>
+        <div class="tool-panel" role="tabpanel" id="tp-junk" aria-labelledby="tt-junk" hidden>
+          <h3>Developer &amp; System Junk Sweeper</h3>
+          <p>One pass finds the clutter that quietly piles up: build output from old projects, package manager caches and system caches and logs. Every item shows its size and a safety badge.</p>
+          <ul class="list-check">
+            <li>Build artifacts: <code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>.next</code>, <code>target</code>, <code>.gradle</code>, <code>DerivedData</code>, <code>__pycache__</code>, <code>.turbo</code>, <code>vendor</code></li>
+            <li>Package caches: npm, Yarn, pnpm, pip, Homebrew</li>
+            <li>System caches and logs are left unchecked by default, so you review them first</li>
+          </ul>
+          <div class="shot"><img src="img/light-junk.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Junk Sweeper listing package manager caches and developer build folders with sizes" /></div>
+        </div>
+        <div class="tool-panel" role="tabpanel" id="tp-types" aria-labelledby="tt-types" hidden>
+          <h3>File Type Breakdown</h3>
+          <p>See where space goes by kind of file — videos, archives, images, audio, code, documents, executables and other — with file counts, total size and share of the disk.</p>
+          <div class="shot"><img src="img/light-filetypes.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot File Type Breakdown table with videos, archives, images and audio by size" /></div>
+        </div>
+        <div class="tool-panel" role="tabpanel" id="tp-top" aria-labelledby="tt-top" hidden>
+          <h3>Top 100 Largest Files</h3>
+          <p>The hundred biggest files in the scan, in one list — no matter how deep they're buried. Jump to each one in the tree, reveal it in Finder or Explorer, or delete it.</p>
+          <div class="shot"><img src="img/light-top100.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Top 100 Largest Files list" /></div>
+        </div>
+        <div class="tool-panel" role="tabpanel" id="tp-old" aria-labelledby="tt-old" hidden>
+          <h3>Forgotten Files</h3>
+          <p>Large files that haven't been opened or modified in months — old installers, archived backups, that video you exported once. Set a minimum size and how long they've been untouched: 1, 3, 6 or 12 months.</p>
+          <div class="shot"><img src="img/light-forgotten.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Forgotten Files showing large files unused for more than three months" /></div>
+        </div>
+        <div class="tool-panel" role="tabpanel" id="tp-snap" aria-labelledby="tt-snap" hidden>
+          <h3>Snapshots &amp; Growth Diffing</h3>
+          <p>Save a scan as a snapshot. Next week or next month, scan again, select two snapshots and DiskPilot shows exactly which folders grew or shrank — the fastest way to catch what's filling your disk.</p>
+          <div class="shot"><img src="img/light-snapshots-saved.webp" width="1600" height="981" loading="lazy" decoding="async" alt="DiskPilot Snapshots panel with a saved scan ready to compare" /></div>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════ APP PREVIEW ═══════════════ -->
-<section class="preview-section">
-  <div class="app-window reveal">
-    <div class="window-titlebar">
-      <div class="dot dot-r"></div>
-      <div class="dot dot-y"></div>
-      <div class="dot dot-g"></div>
+<!-- ══════════ HOW IT WORKS ══════════ -->
+<section class="section" id="how-it-works" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker grad">How it works</p>
+      <h2 class="h-section" id="how-title">Free up space in three steps.</h2>
     </div>
-    <div class="window-toolbar">
-      <div class="wt-btn accent">🔍 Scan</div>
-      <div class="wt-btn">↺</div>
-      <div class="wt-path">/Users/you/Documents</div>
-      <div class="wt-btn">Units ▾</div>
-      <div class="wt-btn">⬛ Tree</div>
-      <div class="wt-btn">▦ Map</div>
-    </div>
-    <div class="window-header">
-      <div class="wh-cell wh-name">Name</div>
-      <div class="wh-cell wh-bar">Size Bar</div>
-      <div class="wh-cell wh-size">Size</div>
-      <div class="wh-cell wh-files">Files</div>
-      <div class="wh-cell wh-mtime">Last Modified</div>
-    </div>
-    <div class="window-rows">
-      <div class="window-row selected">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#f59e0b"><path d="M2 5a2 2 0 0 1 2-2h3.586A2 2 0 0 1 9 3.586L10.414 5H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5z"/></svg></span> Documents</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f1" style="width:82%"></div></div></div>
-        <div class="wr-size">38.4 GB</div>
-        <div class="wr-files">12,481</div>
-        <div class="wr-mtime">Today</div>
-      </div>
-      <div class="window-row">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#f59e0b"><path d="M2 5a2 2 0 0 1 2-2h3.586A2 2 0 0 1 9 3.586L10.414 5H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5z"/></svg></span><span class="wr-indent" style="padding-left:18px"></span>Projects</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f1" style="width:65%"></div></div></div>
-        <div class="wr-size">24.8 GB</div>
-        <div class="wr-files">8,302</div>
-        <div class="wr-mtime">Yesterday</div>
-      </div>
-      <div class="window-row">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#f59e0b"><path d="M2 5a2 2 0 0 1 2-2h3.586A2 2 0 0 1 9 3.586L10.414 5H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5z"/></svg></span><span class="wr-indent" style="padding-left:18px"></span>node_modules</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f2" style="width:48%"></div></div></div>
-        <div class="wr-size">18.2 GB</div>
-        <div class="wr-files">72,044</div>
-        <div class="wr-mtime">3 days ago</div>
-      </div>
-      <div class="window-row">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#f59e0b"><path d="M2 5a2 2 0 0 1 2-2h3.586A2 2 0 0 1 9 3.586L10.414 5H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5z"/></svg></span><span class="wr-indent" style="padding-left:18px"></span>Design Assets</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f3" style="width:28%"></div></div></div>
-        <div class="wr-size">10.6 GB</div>
-        <div class="wr-files">1,203</div>
-        <div class="wr-mtime">Jan 14</div>
-      </div>
-      <div class="window-row">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#a1a1aa"><path d="M4 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.414A2 2 0 0 0 17.414 6L14 2.586A2 2 0 0 0 12.586 2H4z"/></svg></span><span class="wr-indent" style="padding-left:36px"></span>brand-kit-v3.fig</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f3" style="width:18%"></div></div></div>
-        <div class="wr-size">6.8 GB</div>
-        <div class="wr-files">—</div>
-        <div class="wr-mtime">Jan 14</div>
-      </div>
-      <div class="window-row">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#f59e0b"><path d="M2 5a2 2 0 0 1 2-2h3.586A2 2 0 0 1 9 3.586L10.414 5H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5z"/></svg></span><span class="wr-indent" style="padding-left:18px"></span>Archive</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f4" style="width:12%"></div></div></div>
-        <div class="wr-size">4.6 GB</div>
-        <div class="wr-files">318</div>
-        <div class="wr-mtime">Dec 2024</div>
-      </div>
-      <div class="window-row">
-        <div class="wr-name"><span class="wr-icon"><svg width="13" height="13" viewBox="0 0 20 20" fill="#f59e0b"><path d="M2 5a2 2 0 0 1 2-2h3.586A2 2 0 0 1 9 3.586L10.414 5H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5z"/></svg></span> Downloads</div>
-        <div class="wr-bar"><div class="bar-track"><div class="bar-fill f2" style="width:40%"></div></div></div>
-        <div class="wr-size">15.2 GB</div>
-        <div class="wr-files">442</div>
-        <div class="wr-mtime">Today</div>
-      </div>
+    <div class="steps">
+      <article class="step reveal">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 280 140" font-family="-apple-system,Segoe UI,sans-serif">
+            <rect x="10" y="16" width="260" height="36" rx="10" fill="#fff" stroke="#e5e5ea"/>
+            <path d="M24 30h6l2 2h8v9H24z" fill="#ffb340"/>
+            <text x="50" y="39" font-size="13" fill="#1d1d1f">Macintosh HD</text>
+            <text x="148" y="39" font-size="13" fill="#86868b">/ Users / alex</text>
+            <rect x="10" y="64" width="260" height="62" rx="10" fill="#fff" stroke="#e5e5ea"/>
+            <g font-size="12"><text x="24" y="86" fill="#1d1d1f">Macintosh HD</text><text x="24" y="104" fill="#1d1d1f">Backup SSD</text><text x="24" y="120" fill="#86868b">USB Drive</text></g>
+            <rect x="186" y="78" width="70" height="30" rx="15" fill="#0071e3"/>
+            <text x="221" y="98" font-size="13" fill="#fff" text-anchor="middle" font-weight="600">Scan</text>
+          </svg>
+        </div>
+        <p class="n">Step 1</p>
+        <h3>Choose a drive or folder.</h3>
+        <p>Pick a volume, paste a path or press <kbd>⌘O</kbd> / <kbd>Ctrl+O</kbd> to browse.</p>
+      </article>
+      <article class="step reveal">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 280 140">
+            <rect x="10" y="10" width="110" height="120" rx="10" fill="#ff5a4e"/>
+            <rect x="126" y="10" width="78" height="70" rx="10" fill="#ffae33"/>
+            <rect x="210" y="10" width="60" height="70" rx="10" fill="#2f7cf6"/>
+            <rect x="126" y="86" width="64" height="44" rx="10" fill="#2fbf71"/>
+            <rect x="196" y="86" width="40" height="44" rx="10" fill="#9b5cff"/>
+            <rect x="242" y="86" width="28" height="44" rx="8" fill="#ff4fa0"/>
+            <circle cx="65" cy="70" r="20" fill="#fff" opacity=".25"/>
+            <path d="M58 70l5 5 10-11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p class="n">Step 2</p>
+        <h3>See what's using space.</h3>
+        <p>Watch the scan fill in, then explore the tree, treemap or charts. The biggest offenders rise to the top.</p>
+      </article>
+      <article class="step reveal">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 280 140" font-family="-apple-system,Segoe UI,sans-serif">
+            <rect x="10" y="18" width="260" height="104" rx="14" fill="#fff" stroke="#e5e5ea"/>
+            <circle cx="56" cy="70" r="26" fill="#ffefee"/>
+            <path d="M44 62h24M51 62v-4h10v4M47 62l2 18h14l2-18" fill="none" stroke="#ff5a4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="98" y="58" font-size="14" font-weight="700" fill="#1d1d1f">Move 3 items to Trash?</text>
+            <text x="98" y="76" font-size="12" fill="#6e6e73">You'll free up 1.24 GB.</text>
+            <rect x="98" y="88" width="70" height="24" rx="12" fill="#f5f5f7"/><text x="133" y="104" font-size="12" text-anchor="middle" fill="#1d1d1f">Cancel</text>
+            <rect x="176" y="88" width="82" height="24" rx="12" fill="#0071e3"/><text x="217" y="104" font-size="12" text-anchor="middle" fill="#fff" font-weight="600">Move to Trash</text>
+          </svg>
+        </div>
+        <p class="n">Step 3</p>
+        <h3>Clean up with confidence.</h3>
+        <p>Select what you don't need, preview it if you're unsure, and send it to the Trash — or use a tool to do the hunting for you.</p>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════ STATS ═══════════════ -->
-<section class="stats-section">
-  <div class="stats-grid reveal">
-    <div>
-      <div class="stat-number" id="stat-files">0</div>
-      <div class="stat-label">Files scanned per second</div>
-    </div>
-    <div>
-      <div class="stat-number">3</div>
-      <div class="stat-label">Platforms supported</div>
-    </div>
-    <div>
-      <div class="stat-number">0</div>
-      <div class="stat-label">Trackers or telemetry</div>
-    </div>
-    <div>
-      <div class="stat-number">100%</div>
-      <div class="stat-label">Free and open source</div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════ FEATURES ═══════════════ -->
-<section class="section" id="features">
-  <div class="section-inner">
-    <div class="section-label">Features</div>
-    <h2>Powerful disk analysis<br/>tools, completely free.</h2>
-    <p class="section-sub">Scan, visualize, and clean up storage on macOS, Windows, and Linux — no sign-ups, no subscriptions.</p>
-
-    <div class="features-grid">
-      <div class="feature-card reveal" style="animation-delay:.0s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#3b82f6,#60a5fa)">⚡</div>
-        <h3>Scan Millions of Files in Seconds</h3>
-        <p>Lightning-fast recursive scan walks your entire drive. Hardlink deduplication ensures byte-accurate totals — no double-counting.</p>
+<!-- ══════════ PRIVACY ══════════ -->
+<section class="section" style="padding-top:0" aria-labelledby="privacy-title">
+  <div class="wrap">
+    <div class="band reveal">
+      <div>
+        <h2 id="privacy-title">Your files stay on your computer.</h2>
+        <p>Scanning, hashing and cleanup all run locally. Nothing about your files' contents is uploaded, there's no account to create, and the full source code is public — read it, build it, fork it.</p>
+        <ul class="list-check">
+          <li>Works offline</li>
+          <li>No sign-up, no license keys, no paywalls</li>
+          <li>Basic usage analytics only (app and scan events, OS, version, approximate location)</li>
+        </ul>
       </div>
-      <div class="feature-card reveal" style="animation-delay:.08s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#10b981,#34d399)">🗺️</div>
-        <h3>Interactive Treemap Visualization</h3>
-        <p>Color-coded treemap shows your largest files at a glance. Scroll to zoom, drag to pan, click to drill into any folder.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.16s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#ef4444,#f97316)">🗑️</div>
-        <h3>Delete Large Files Instantly</h3>
-        <p>Move files to Trash or permanently delete them directly from DiskPilot. Supports multi-selection and bulk cleanup.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.24s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)">🎯</div>
-        <h3>Multi-Selection</h3>
-        <p>Click, Shift+click, Ctrl+click, or Shift+Arrow to select multiple items. See combined totals and delete in one shot.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.32s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">🌗</div>
-        <h3>Dark & Light Mode</h3>
-        <p>Follows your OS appearance automatically. Or choose manually — your preference is saved across launches.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.40s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#06b6d4,#22d3ee)">⌨️</div>
-        <h3>Keyboard-First</h3>
-        <p>Navigate entirely from the keyboard. Arrow keys, Enter, Delete, Escape — all the shortcuts you'd expect.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.48s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#ec4899,#f472b6)">🔍</div>
-        <h3>Duplicate File Finder</h3>
-        <p>Reclaim massive amounts of space by finding and removing exact byte-for-byte duplicate files scattered across your drives.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.56s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#14b8a6,#2dd4bf)">🧹</div>
-        <h3>Junk Sweeper</h3>
-        <p>Clean up hidden system caches, package manager caches, and massive development build directories (like node_modules) with one click.</p>
-      </div>
-      <div class="feature-card reveal" style="animation-delay:.64s">
-        <div class="feature-icon" style="background:linear-gradient(135deg,#64748b,#94a3b8)">🕒</div>
-        <h3>Forgotten Files</h3>
-        <p>Quickly identify large files that haven't been opened or modified in months or years. Uncover ancient videos and massive forgotten archives.</p>
-      </div>
+      <svg class="shield" viewBox="0 0 240 260" aria-hidden="true">
+        <defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient></defs>
+        <path d="M120 10 220 46v74c0 62-42 108-100 130C62 228 20 182 20 120V46Z" fill="url(#sh)"/>
+        <path d="M120 34 198 62v58c0 49-33 86-78 104-45-18-78-55-78-104V62Z" fill="#5b4bff" opacity=".18"/>
+        <rect x="86" y="118" width="68" height="56" rx="12" fill="#5b4bff"/>
+        <path d="M98 118v-14a22 22 0 0 1 44 0v14" fill="none" stroke="#5b4bff" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="120" cy="142" r="7" fill="#fff"/><rect x="117" y="146" width="6" height="14" rx="3" fill="#fff"/>
+      </svg>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════ TREEMAP DEMO ═══════════════ -->
-<section class="section" id="how-it-works" style="padding-top:0">
-  <div class="section-inner">
-    <div class="section-label">Visualize Disk Usage</div>
-    <h2>See your entire drive<br/>in one view.</h2>
-    <p class="section-sub">Treemap, bar chart, and pie chart views — find the biggest space hogs on your Mac, PC, or Linux machine.</p>
-    <div class="treemap-demo reveal" id="treemap-demo"></div>
+<!-- ══════════ DOWNLOAD ══════════ -->
+<section class="section" id="download" style="padding-top:40px" aria-labelledby="download-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker grad">Download</p>
+      <h2 class="h-section" id="download-title">Get DiskPilot. It's free.</h2>
+      <p class="lede">Version <span data-version>2.1.4</span>. Pick the build for your computer — <a href="https://github.com/mhkasif/DiskPilot/releases" target="_blank" rel="noopener">all releases</a> are on GitHub.</p>
+    </div>
+    <div class="platforms">
+      <article class="platform reveal" data-os="mac">
+        <span class="tag">Recommended for you</span>
+        <div class="os-ico"><svg><use href="#i-cmd"/></svg></div>
+        <h3>macOS</h3>
+        <p class="req">macOS 11 Big Sur or later</p>
+        <div class="dl">
+          <a class="primary" data-asset="-arm64\.dmg$" href="https://github.com/mhkasif/DiskPilot/releases/download/v2.1.4/DiskPilot-2.1.4-arm64.dmg">Apple Silicon (M1–M4) <small>.dmg · 96 MB</small></a>
+          <a data-asset="^DiskPilot-[\d.]+\.dmg$" href="https://github.com/mhkasif/DiskPilot/releases/download/v2.1.4/DiskPilot-2.1.4.dmg">Intel <small>.dmg · 100 MB</small></a>
+        </div>
+      </article>
+      <article class="platform reveal" data-os="win">
+        <span class="tag">Recommended for you</span>
+        <div class="os-ico"><svg><use href="#i-win"/></svg></div>
+        <h3>Windows</h3>
+        <p class="req">Windows 10 or 11, 64-bit</p>
+        <div class="dl">
+          <a class="primary" data-asset="Setup-[\d.]+\.exe$" href="https://github.com/mhkasif/DiskPilot/releases/download/v2.1.4/DiskPilot-Setup-2.1.4.exe">Installer <small>.exe · 79 MB</small></a>
+          <a data-asset="-win\.zip$" href="https://github.com/mhkasif/DiskPilot/releases/download/v2.1.4/DiskPilot-2.1.4-win.zip">Portable <small>.zip · 108 MB</small></a>
+        </div>
+      </article>
+      <article class="platform reveal" data-os="linux">
+        <span class="tag">Recommended for you</span>
+        <div class="os-ico"><svg><use href="#i-term"/></svg></div>
+        <h3>Linux</h3>
+        <p class="req">Most x64 distributions</p>
+        <div class="dl">
+          <a class="primary" data-asset="\.AppImage$" href="https://github.com/mhkasif/DiskPilot/releases/download/v2.1.4/DiskPilot-2.1.4.AppImage">AppImage <small>Any distro · 105 MB</small></a>
+          <a data-asset="_amd64\.deb$" href="https://github.com/mhkasif/DiskPilot/releases/download/v2.1.4/diskpilot_2.1.4_amd64.deb">Debian / Ubuntu <small>.deb · 73 MB</small></a>
+        </div>
+      </article>
+    </div>
+    <div class="gatekeeper reveal">
+      <p><strong>First launch on a Mac?</strong> DiskPilot isn't signed with a paid Apple certificate, so macOS may say it's "damaged". Run this once in Terminal — or open System Settings › Privacy &amp; Security and click <em>Open Anyway</em>.</p>
+      <div class="cmd"><code id="xattr-cmd">xattr -cr /Applications/DiskPilot.app</code><button type="button" data-copy="#xattr-cmd">Copy</button></div>
+    </div>
   </div>
 </section>
 
-<!-- ═══════════════ FAQ ═══════════════ -->
-<section class="section" id="faq">
-  <div class="section-inner">
-    <div class="section-label">FAQ</div>
-    <h2>Frequently asked questions</h2>
-    <p class="section-sub">Everything you need to know about DiskPilot.</p>
-    <div class="faq-list">
-      <details class="faq-item reveal">
+<!-- ══════════ FAQ ══════════ -->
+<section class="section" id="faq" style="padding-top:40px" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="kicker grad">FAQ</p>
+      <h2 class="h-section" id="faq-title">Questions, answered.</h2>
+    </div>
+    <div class="faq">
+      <details>
         <summary>Is DiskPilot really free?</summary>
-        <p>Yes, DiskPilot is 100% free and open source under the MIT license. There are no hidden costs, subscriptions, or premium tiers. You get every feature at no charge.</p>
+        <div class="a"><p>Yes. DiskPilot is 100% free and open source under the MIT license. There are no subscriptions, premium tiers, accounts or feature limits.</p></div>
       </details>
-      <details class="faq-item reveal">
+      <details>
         <summary>Which operating systems does DiskPilot support?</summary>
-        <p>DiskPilot runs on macOS 11 (Big Sur) and later, Windows 10 and later, and most Linux distributions. Download the DMG for Mac, EXE installer for Windows, or AppImage/deb for Linux.</p>
+        <div class="a"><p>macOS 11 and later (separate builds for Apple Silicon and Intel), Windows 10 and later (installer or portable zip), and Linux (AppImage or <code>.deb</code>).</p></div>
       </details>
-      <details class="faq-item reveal">
-        <summary>How is DiskPilot different from built-in storage tools?</summary>
-        <p>Unlike Finder or Windows Explorer, DiskPilot gives you a full folder tree with size bars, interactive treemap/bar/pie chart visualizations, multi-selection, and the ability to delete files directly — all in one fast interface.</p>
+      <details>
+        <summary>How do I find out what is taking up space on my disk?</summary>
+        <div class="a"><p>Open DiskPilot, pick a drive or folder and click <strong>Scan</strong>. Folders are sorted by size with color-coded bars, so the biggest space users are at the top. Switch to the treemap, bar or pie chart to see the same data visually, or open <strong>Tools › Top 100 Files</strong> to list the largest individual files.</p><p>For a full walkthrough, read our guide: <a href="blog/how-to-free-up-disk-space/">How to free up disk space on Mac, Windows &amp; Linux</a>.</p></div>
       </details>
-      <details class="faq-item reveal">
-        <summary>Does DiskPilot collect my data?</summary>
-        <p>No. DiskPilot scans your disk locally on your machine. It does not upload file names, sizes, or any personal data to external servers. Your files stay private.</p>
+      <details>
+        <summary>Is it safe to delete files with DiskPilot?</summary>
+        <div class="a"><p>DiskPilot asks before deleting and lets you choose between moving items to the Trash / Recycle Bin or deleting them permanently. Deletion shows progress and can be cancelled. In the Junk Sweeper, system caches and logs are left unchecked by default so you review them first.</p></div>
       </details>
-      <details class="faq-item reveal">
-        <summary>Can I scan external drives and USB devices?</summary>
-        <p>Yes. You can scan any mounted drive or folder — internal disks, external hard drives, USB sticks, network shares, or any path you can access from your file system.</p>
+      <details>
+        <summary>How does the duplicate file finder work?</summary>
+        <div class="a"><p>DiskPilot groups files of identical size, compares a SHA-256 hash of the first 64&nbsp;KB, then confirms matches with a full SHA-256 hash. Only byte-for-byte identical files are reported. Smart Select can keep the newest, oldest or shallowest copy of each group.</p></div>
       </details>
-      <details class="faq-item reveal">
-        <summary>Why does the reported size differ from Finder or Windows?</summary>
-        <p>DiskPilot reports actual disk usage (allocated blocks), not logical file size. This gives you the same numbers as the "du" command and matches what your OS reports for total disk usage. Hardlink deduplication prevents double-counting shared files.</p>
+      <details>
+        <summary>What does the Junk Sweeper clean?</summary>
+        <div class="a"><p>Developer build artifacts such as <code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>.next</code>, <code>target</code>, <code>.gradle</code>, <code>DerivedData</code>, <code>__pycache__</code>, <code>.pytest_cache</code>, <code>.turbo</code> and <code>vendor</code>; package manager caches for npm, Yarn, pnpm, pip and Homebrew; and system caches and logs. You choose exactly what to remove.</p></div>
       </details>
-      <details class="faq-item reveal">
-        <summary>How do I open DiskPilot on macOS if it says "damaged" or is blocked?</summary>
-        <p>Because DiskPilot is free and open-source, it is not signed with an Apple Developer certificate. On first launch, macOS Gatekeeper may show a warning. You can resolve this easily:
-        <br/><br/>
-        <b>Option 1:</b> Run <code>xattr -cr /Applications/DiskPilot.app</code> in Terminal.<br/>
-        <b>Option 2:</b> Go to <b>System Settings &gt; Privacy &amp; Security &gt; Security</b> and click <b>"Open Anyway"</b>.<br/>
-        <b>Option 3:</b> Right-click <code>DiskPilot.app</code> in Applications and choose <b>Open</b>.
-        </p>
+      <details>
+        <summary>Why does DiskPilot report different sizes than Finder or File Explorer?</summary>
+        <div class="a"><p>DiskPilot measures actual disk usage from allocated blocks — the same way the <code>du</code> command does — instead of logical file size. Hard-linked files are counted once, so totals aren't inflated by double counting.</p></div>
+      </details>
+      <details>
+        <summary>Can I scan external drives, USB sticks and network shares?</summary>
+        <div class="a"><p>Yes. Choose any mounted volume from the drive picker, or type or browse to any folder path — external disks, USB drives and mounted network shares included.</p></div>
+      </details>
+      <details>
+        <summary>Does DiskPilot upload my files?</summary>
+        <div class="a"><p>No. Scanning, hashing and cleanup all run locally and your files never leave your computer. DiskPilot does send basic usage analytics — such as app start and scan events, with the OS, app version and approximate location — to help improve the app. The full source code is on <a href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener">GitHub</a>.</p></div>
+      </details>
+      <details>
+        <summary>macOS says DiskPilot is "damaged" or can't be opened. What do I do?</summary>
+        <div class="a"><p>DiskPilot is free and not signed with a paid Apple Developer certificate, so Gatekeeper may block the first launch. Run <code>xattr -cr /Applications/DiskPilot.app</code> in Terminal, or open <strong>System Settings › Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. You can also right-click the app in Applications and choose <strong>Open</strong>.</p></div>
+      </details>
+      <details>
+        <summary>Is DiskPilot a good alternative to TreeSize, WinDirStat, WizTree or DaisyDisk?</summary>
+        <div class="a"><p>DiskPilot does the same core job as those disk usage analyzers: it scans a drive, shows which folders and files use the most space, and lets you clean them up. It's free, open source and runs on macOS, Windows and Linux — and it adds a duplicate finder, junk sweeper, forgotten-file finder and scan snapshots.</p></div>
+      </details>
+      <details>
+        <summary>What are scan snapshots?</summary>
+        <div class="a"><p>A snapshot saves the results of a scan. Later, select two snapshots and DiskPilot compares them to show which folders grew or shrank, so you can spot what's quietly filling your disk.</p></div>
+      </details>
+      <details>
+        <summary>Does DiskPilot update itself?</summary>
+        <div class="a"><p>Yes. On Windows and Linux updates download and install automatically. On macOS DiskPilot downloads the update and shows the short manual install steps, because the app isn't code-signed.</p></div>
       </details>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════ CTA ═══════════════ -->
-<section class="cta-section">
-  <div class="cta-glow"></div>
-  <h2>Reclaim your disk space today.</h2>
-  <p>Free, open source disk analyzer. No account needed. Works offline on Mac, Windows, and Linux.</p>
-  <div class="cta-actions">
-    <a class="btn-primary" href="https://github.com/mhkasif/DiskPilot/releases" target="_blank">
-      ↓ Download for Free
-    </a>
-    <a class="btn-outline" href="https://github.com/mhkasif/DiskPilot" target="_blank">
-      ⭐ Star on GitHub
+<!-- ══════════ BLOG ══════════ -->
+<section class="section" style="padding-top:0" aria-label="From the blog">
+  <div class="wrap">
+    <a class="teaser reveal" href="blog/how-to-free-up-disk-space/">
+      <div>
+        <small>From the blog · Guide</small>
+        <h3>How to free up disk space on Mac, Windows &amp; Linux</h3>
+        <p>A safe checklist for the caches, old backups, updates and developer junk that eat your storage.</p>
+      </div>
+      <span class="link-arrow">Read the guide</span>
     </a>
   </div>
 </section>
 
-<!-- ═══════════════ FOOTER ═══════════════ -->
-<footer>
-  <div class="footer-inner">
-    <div class="footer-logo">
-      <img src="playstore.webp" width="22" height="22" alt="" />
-      DiskPilot
+<!-- ══════════ FINAL CTA ══════════ -->
+<section class="final" aria-labelledby="final-title">
+  <div class="wrap">
+    <img class="app-icon" src="playstore.webp" width="104" height="104" alt="DiskPilot app icon" loading="lazy" />
+    <h2 class="h-section" id="final-title">Your disk, <span class="grad">back in your hands.</span></h2>
+    <p class="lede" style="margin-top:18px">Free. Open source. Mac, Windows and Linux.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#download"><svg><use href="#i-download"/></svg>Download DiskPilot</a>
+      <a class="btn btn-ghost" href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener"><svg><use href="#i-github"/></svg>Star on GitHub</a>
     </div>
-    <div class="footer-links">
-      <a href="https://github.com/mhkasif/DiskPilot" target="_blank">GitHub</a>
-      <a href="https://github.com/mhkasif/DiskPilot/releases" target="_blank">Releases</a>
-      <a href="https://github.com/mhkasif/DiskPilot/issues" target="_blank">Issues</a>
-      <a href="https://github.com/mhkasif/DiskPilot/blob/main/LICENSE" target="_blank">MIT License</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="about">
+        <a class="brand" href="./"><img src="playstore.webp" alt="" width="28" height="28" loading="lazy" />DiskPilot</a>
+        <p>A free, open-source disk space analyzer for macOS, Windows and Linux. Built by <a href="https://github.com/mhkasif" target="_blank" rel="noopener">Haseeb (MHKASIF)</a>.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#tools">Tools</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="blog/">Blog</a></li>
+          <li><a href="blog/how-to-free-up-disk-space/">Free up disk space guide</a></li>
+          <li><a href="https://github.com/mhkasif/DiskPilot/blob/main/INSTALL_GUIDE.md" target="_blank" rel="noopener">Install guide</a></li>
+          <li><a href="https://github.com/mhkasif/DiskPilot/releases" target="_blank" rel="noopener">Release notes</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Open source</h4>
+        <ul>
+          <li><a href="https://github.com/mhkasif/DiskPilot" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/mhkasif/DiskPilot/issues" target="_blank" rel="noopener">Report an issue</a></li>
+          <li><a href="https://github.com/mhkasif/DiskPilot/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+        </ul>
+      </div>
     </div>
-    <div>© <span id="footer-year">2025</span> DiskPilot — Free Disk Space Analyzer</div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> DiskPilot. Free disk space analyzer.</span>
+      <span>Made for people who'd rather not buy a bigger drive.</span>
+    </div>
   </div>
 </footer>
 
-<script>
-// ── Scroll reveal ──────────────────────────────────────────────────────────────
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
-}, { threshold: 0.12 });
-document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-// ── Counter animation ──────────────────────────────────────────────────────────
-function animateCount(el, target, suffix = '') {
-  let start = 0;
-  const dur = 1800;
-  const step = ts => {
-    if (!start) start = ts;
-    const p = Math.min((ts - start) / dur, 1);
-    const ease = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(ease * target).toLocaleString() + suffix;
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-const statsObs = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      animateCount(document.getElementById('stat-files'), 4800, '+');
-      statsObs.disconnect();
-    }
-  });
-}, { threshold: 0.5 });
-statsObs.observe(document.querySelector('.stats-section'));
-
-// ── Treemap demo ───────────────────────────────────────────────────────────────
-(function buildTreemapDemo() {
-  const demo = document.getElementById('treemap-demo');
-  const items = [
-    { name: 'node_modules', size: 18.2, color: 'linear-gradient(135deg,#ef4444,#f97316)' },
-    { name: 'Design Assets', size: 10.6, color: 'linear-gradient(135deg,#3b82f6,#60a5fa)' },
-    { name: 'Videos',        size: 8.4,  color: 'linear-gradient(135deg,#8b5cf6,#a78bfa)' },
-    { name: 'brand-kit.fig', size: 6.8,  color: 'linear-gradient(135deg,#f59e0b,#fbbf24)' },
-    { name: 'Archive',       size: 4.6,  color: 'linear-gradient(135deg,#10b981,#34d399)' },
-    { name: 'Photos',        size: 3.2,  color: 'linear-gradient(135deg,#06b6d4,#22d3ee)' },
-    { name: 'Fonts',         size: 1.8,  color: 'linear-gradient(135deg,#ec4899,#f472b6)' },
-    { name: 'Misc',          size: 0.9,  color: 'linear-gradient(135deg,#64748b,#94a3b8)' },
-  ];
-
-  function build() {
-    demo.innerHTML = '';
-    const W = demo.offsetWidth || 700;
-    const H = demo.offsetHeight || 380;
-
-    // Split into 2 rows: top 3 big items, bottom 5 smaller
-    const row1 = items.slice(0, 3);
-    const row2 = items.slice(3);
-    const row1Sum = row1.reduce((s, i) => s + i.size, 0);
-    const row2Sum = row2.reduce((s, i) => s + i.size, 0);
-    const total   = row1Sum + row2Sum;
-    const splitY  = Math.round(H * (row1Sum / total));
-
-    function renderRow(rowItems, rowSum, yStart, rowH) {
-      let x = 0;
-      rowItems.forEach((item, idx) => {
-        const w = Math.round(W * (item.size / rowSum));
-        const cell = document.createElement('div');
-        cell.className = 'tm-demo-cell';
-        cell.style.cssText = `left:${x}px;top:${yStart}px;width:${w}px;height:${rowH}px;background:${item.color};animation-delay:${idx * 0.07}s`;
-        if (w >= 55) cell.innerHTML = `${item.name}<span>${item.size} GB</span>`;
-        demo.appendChild(cell);
-        x += w;
-      });
-    }
-
-    renderRow(row1, row1Sum, 0,      splitY);
-    renderRow(row2, row2Sum, splitY, H - splitY);
-  }
-
-  build();
-  window.addEventListener('resize', build);
-})();
-
-// ── Scale app window preview to fit without scrolling ──────────────────────────
-(function scalePreview() {
-  const section = document.querySelector('.preview-section');
-  const win     = document.querySelector('.app-window');
-  if (!section || !win) return;
-
-  function update() {
-    const available = section.clientWidth - 48;
-    // natural width is at least min-width (640px)
-    const natural   = Math.max(win.scrollWidth, 640);
-    if (available >= natural) {
-      win.style.setProperty('--preview-scale', '1');
-      win.style.marginBottom = '';
-    } else {
-      const scale = available / natural;
-      win.style.setProperty('--preview-scale', scale);
-      // collapse the empty space left by the shrunken element
-      win.style.marginBottom = `-${win.offsetHeight * (1 - scale)}px`;
-    }
-  }
-
-  update();
-  window.addEventListener('resize', update);
-})();
-
-// ── Dynamic year ───────────────────────────────────────────────────────────────
-document.getElementById('footer-year').textContent = new Date().getFullYear();
-</script>
+<script src="js/site.js" defer></script>
+<script type="module" src="js/hero3d.js"></script>
 </body>
 </html>
