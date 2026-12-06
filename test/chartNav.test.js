@@ -69,7 +69,7 @@ function makeTree() {
   ]);
 }
 
-let nav, tm, bar, pie, ctx, S, el, treeStub, toolbar, keyboard, scan;
+let nav, tm, bar, pie, ctx, S, el, treeStub, toolbar, keyboard, scan, realTree;
 test.before(async () => {
   S = (await import(STUBS + 'state.js')).S;
   el = (await import(STUBS + 'elements.js')).el;
@@ -82,6 +82,7 @@ test.before(async () => {
   toolbar = await import(JS + 'toolbar.js');
   keyboard = await import(JS + 'keyboard.js');
   scan = await import(JS + 'scan.js');
+  realTree = await import(JS + 'tree.js');
 });
 
 function fresh() {
@@ -658,4 +659,95 @@ test('index.html marks the Delete item and its separator as chart-hidden', () =>
   const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
   const menu = html.slice(html.indexOf('id="ctx-menu"'));
   assert.match(menu, /<div class="ctx-sep" data-hide-in-chart><\/div>\s*<div class="ctx-item ctx-danger" data-action="delete" data-hide-in-chart>/);
+});
+
+// ── incomplete marks (partial scan) ──────────────────────────────────────────
+const tileTexts = c => walk(c, n => n.tag === 'text').map(n => n.textContent);
+const svgOf = () => el.treemapContainer.children.find(c => c.tag === 'svg');
+const tileStartingWith = (name) => walk(svgOf(), hasCls('tm-cell')).find(c => tileTexts(c).some(t => t.startsWith(name)));
+
+test('treemap: an incomplete folder tile is dashed and its label ends with " …"; complete tiles are not', () => {
+  fresh();
+  S.tree.children[1].incomplete = true; // /r/c
+  tm.renderTreemap();
+  const c = tileStartingWith('c');
+  assert.ok(c, 'tile for c');
+  assert.deepEqual(walk(c, n => n.tag === 'text' && n.classes.has('tm-name')).map(n => n.textContent), ['c …']);
+  assert.equal(c.classes.has('is-incomplete'), true);
+  const a = tileStartingWith('a');
+  assert.equal(a.classes.has('is-incomplete'), false);
+  assert.equal(tileTexts(a).some(t => t.includes('…')), false);
+});
+
+test('treemap: a long incomplete name is truncated once', () => {
+  fresh();
+  const long = 'x'.repeat(60);
+  S.tree.children[1].name = long;
+  S.tree.children[1].incomplete = true;
+  tm.renderTreemap();
+  const c = tileStartingWith('xxx');
+  const label = walk(c, n => n.classes.has('tm-name'))[0].textContent;
+  assert.ok(label.endsWith('…'));
+  assert.equal(label.includes('… …'), false);
+  assert.equal(label.length < long.length, true);
+});
+
+test('treemap: a hostile incomplete name stays text', () => {
+  fresh();
+  S.tree.children[1].name = '<b>x</b>';
+  S.tree.children[1].incomplete = true;
+  tm.renderTreemap();
+  const c = tileStartingWith('<b>');
+  const nameNode = walk(c, n => n.classes.has('tm-name'))[0];
+  assert.equal(nameNode.textContent, '<b>x</b> …');
+  assert.equal(nameNode.children.length, 0);
+});
+
+test('treemap: no node without incomplete === true is marked', () => {
+  fresh();
+  S.tree.children[0].incomplete = false;
+  S.tree.children[1].incomplete = 'yes';
+  tm.renderTreemap();
+  assert.equal(walk(svgOf(), hasCls('is-incomplete')).length, 0);
+});
+
+test('buildRow: an incomplete folder row has the mark and title, a complete one has none', () => {
+  fresh();
+  const inc = S.tree.children[1];
+  inc.incomplete = true;
+  S.rows = [{ node: S.tree, depth: 0 }, { node: inc, depth: 1 }, { node: S.tree.children[0], depth: 1 }];
+  const row = realTree.buildRow(inc, 1, false);
+  assert.ok(row);
+  const marks = walk(row, hasCls('row-incomplete-mark'));
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].tag, 'span');
+  assert.equal(marks[0].textContent, '…');
+  assert.equal(marks[0].attrs.title ?? marks[0].title, 'Not fully scanned — size is a lower bound');
+  assert.equal(walk(row, hasCls('row-name'))[0].classes.has('is-incomplete'), true);
+  const nameClass = (r) => {
+    const found = walk(r, n => n.className.startsWith('row-name') && !n.className.startsWith('row-name-cell'));
+    assert.equal(found.length, 1);
+    return found[0].className;
+  };
+  assert.equal(nameClass(row), 'row-name is-incomplete');
+  const plain = realTree.buildRow(S.tree.children[0], 1, false);
+  assert.equal(nameClass(plain), 'row-name');
+  const bad = { ...S.tree.children[0], error: true };
+  assert.equal(nameClass(realTree.buildRow(bad, 1, false)), 'row-name is-error');
+  assert.equal(walk(plain, hasCls('row-incomplete-mark')).length, 0);
+  assert.equal(walk(plain, hasCls('is-incomplete')).length, 0);
+});
+
+test('buildRow: a hostile incomplete name stays text', () => {
+  fresh();
+  const inc = S.tree.children[1];
+  inc.name = '<img src=x onerror=alert(1)>';
+  inc.incomplete = true;
+  S.rows = [{ node: S.tree, depth: 0 }, { node: inc, depth: 1 }];
+  const row = realTree.buildRow(inc, 1, false);
+  assert.ok(row);
+  assert.equal(walk(row, hasCls('row-name')).length, 1);
+  const nameEl = walk(row, hasCls('row-name'))[0];
+  assert.equal(nameEl.textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(nameEl.children.length, 0);
 });

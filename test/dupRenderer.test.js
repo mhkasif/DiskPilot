@@ -205,6 +205,7 @@ function treeWith(sizes) {
 const body = () => nodes['dup-body'].innerHTML;
 function resetPanel() {
   for (const k of Object.keys(nodes)) delete nodes[k];
+  S.partial = false;
   S.tree = treeWith([5, 5, 7, 9, 7, 0, 0]);
   el.treeWrap.style.display = 'none';
 }
@@ -354,4 +355,24 @@ test('panel: a begin that fails after a newer run took over does not touch the n
   await settle();
   assert.equal(body(), 'NEWER');
   assert.equal(log.progressOff, 1);
+});
+
+test('panel: a partial scan shows the may-miss-duplicates note', async () => {
+  resetPanel();
+  S.partial = true;
+  fakeDt({ result: [] });
+  await dups.renderDuplicatesPanel();
+  assert.match(el.featurePanel.innerHTML, /Partial scan — may miss duplicates/);
+  assert.match(el.featurePanel.innerHTML, /id="dup-partial-note"/);
+  S.partial = false;
+});
+
+test('panel: a complete scan shows no partial note', async () => {
+  resetPanel();
+  S.partial = false;
+  fakeDt({ result: [] });
+  await dups.renderDuplicatesPanel();
+  assert.doesNotMatch(el.featurePanel.innerHTML, /may miss duplicates/);
+  assert.doesNotMatch(el.featurePanel.innerHTML, /partial-note/);
+  assert.match(el.featurePanel.innerHTML, /unnecessary space<\/div>\s*<\/div>/);
 });

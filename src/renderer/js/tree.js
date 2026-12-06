@@ -4,6 +4,7 @@ import { fmt, barTier } from './format.js';
 import { svgFolder, svgFile } from './icons.js';
 // showCtx is imported lazily inside buildRow event listener to break circular dep
 import { showCtx } from './contextMenu.js';
+import { isIncomplete, INCOMPLETE_TITLE } from './partial.js';
 
 const ROW_H   = 26;       // must match --row-h in CSS
 const BUFFER  = 15;       // extra rows rendered above/below viewport
@@ -153,9 +154,16 @@ export function buildRow(node, depth, isEven) {
   nameCell.appendChild(icon);
 
   const nameEl = document.createElement('div');
-  nameEl.className = 'row-name' + (node.error ? ' is-error' : '');
+  nameEl.className = 'row-name' + (node.error ? ' is-error' : '') + (isIncomplete(node) ? ' is-incomplete' : '');
   nameEl.textContent = node.name;
   nameCell.appendChild(nameEl);
+  if (isIncomplete(node)) {
+    const mark = document.createElement('span');
+    mark.className = 'row-incomplete-mark';
+    mark.textContent = '…';
+    mark.title = INCOMPLETE_TITLE;
+    nameCell.appendChild(mark);
+  }
   row.appendChild(nameCell);
 
   // ── Size bar ───────────────────────────────────────────

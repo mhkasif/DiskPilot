@@ -48,6 +48,8 @@
   font-size: 13px; line-height: var(--row-h); color: var(--text);
 }
 .row-name.is-error { color: #d93025; }
+.row-name.is-incomplete { border-bottom: 1px dashed var(--text3); }
+.row-incomplete-mark { margin-left: 4px; color: var(--text3); flex-shrink: 0; }
 
 /* Bar cell */
 .row-bar-cell {

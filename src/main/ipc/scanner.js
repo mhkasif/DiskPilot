@@ -4,6 +4,7 @@ const path = require('path');
 const { promisify } = require('util');
 const { ipcMain } = require('electron');
 const { stateFor, existingState } = require('../senderState');
+const { createCtrl, cancelScanCtrl } = require('../scanCtrl');
 const { flattenTree, chunkCount, sliceChunk } = require('../treeTransfer');
 
 const readdirAsync = promisify(fs.readdir);
@@ -11,16 +12,16 @@ const lstatAsync   = promisify(fs.lstat);
 
 // The whole tree must never travel in one IPC message (V8 serializer limit ~2 GB): a finished
 // scan is kept per window (senderState) and pulled in chunks by fs:scanChunk.
-let yieldCounter  = 0;
+// The yield counter lives in each scan's ctrl (ctrl.yieldCounter), not in a module global.
 
 function align(bytes, block = 4096) {
   return Math.ceil(bytes / block) * block;
 }
 
 async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
-  if (ctrl.cancelled) return null;
+  if (ctrl.cancelled && ctrl.reason !== 'user') return null;
 
-  if (++yieldCounter % 200 === 0)
+  if (++ctrl.yieldCounter % 200 === 0)
     await new Promise(r => setImmediate(r));
 
   const node = {
@@ -83,6 +84,11 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
     catch (_) { node.error = true; return node; }
 
     for (const e of entries) {
+      if (ctrl.cancelled) {
+        if (ctrl.reason !== 'user') return null;
+        node.incomplete = true;
+        break;
+      }
       const childPath = path.join(nodePath, e.name);
       const child     = await scanNode(childPath, sender, scanId, ctrl, seenInodes);
       if (!child) return null;
@@ -95,6 +101,7 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
         node.files   += 1;
       }
       node.children.push(child);
+      if (child.incomplete) node.incomplete = true;
     }
 
     node.children.sort((a, b) => b.size - a.size);
@@ -117,22 +124,23 @@ module.exports = function registerScannerIpc() {
   ipcMain.handle('fs:scan', async (event, dirPath, scanId) => {
     if (!scanId) scanId = `${Date.now()}`;
     const st   = stateFor(event.sender);
-    const scan = { id: scanId, ctrl: { cancelled: false } };
-    if (st.scan) st.scan.ctrl.cancelled = true;
+    const scan = { id: scanId, ctrl: createCtrl() };
+    if (st.scan) cancelScanCtrl(st.scan.ctrl, 'superseded');
     st.scan = scan;
     st.transfer = null;
-    yieldCounter = 0;
 
     try {
       const seenInodes = new Set();
       const data = await scanNode(dirPath, event.sender, scanId, scan.ctrl, seenInodes);
-      // Keep the result only if this scan is still the window's current one and the window lives.
-      const current = !scan.ctrl.cancelled && !event.sender.isDestroyed();
+      // A user cancel keeps the partial tree; superseded and window cancels discard it.
+      const keep = (!scan.ctrl.cancelled || scan.ctrl.reason === 'user') && !event.sender.isDestroyed();
       if (st.scan === scan) st.scan = null;
-      if (!data || !current) return { ok: false, cancelled: true };
+      if (!data || !keep) return { ok: false, cancelled: true };
+      const partial = data.incomplete === true;
+      if (partial) data.partial = true;
       const flat = flattenTree(data);
       st.transfer = { id: scanId, flat };
-      return { ok: true, scanId, nodeCount: flat.nodes.length, chunkCount: chunkCount(flat.nodes.length) };
+      return { ok: true, scanId, partial, nodeCount: flat.nodes.length, chunkCount: chunkCount(flat.nodes.length) };
     } catch (err) {
       if (st.scan === scan) st.scan = null;
       return { ok: false, error: err.message };
@@ -155,7 +163,9 @@ module.exports = function registerScannerIpc() {
   ipcMain.handle('fs:cancelScan', (event, scanId) => {
     const st = existingState(event.sender);
     if (!st) return;
-    if (st.scan && st.scan.id === scanId) st.scan.ctrl.cancelled = true;
-    if (st.transfer && st.transfer.id === scanId) st.transfer = null;
+    if (st.scan && st.scan.id === scanId) cancelScanCtrl(st.scan.ctrl, 'user');
   });
 };
+
+module.exports.scanNode = scanNode;
+module.exports.cancelScanCtrl = cancelScanCtrl;

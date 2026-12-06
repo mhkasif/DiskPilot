@@ -35,6 +35,7 @@
   transition: filter .12s, opacity .12s;
 }
 .tm-cell:hover rect { filter: brightness(1.15); }
+.tm-cell.is-incomplete rect { stroke: rgba(255,255,255,.9); stroke-width: 1.5; stroke-dasharray: 6 4; }
 
 /* Tier fill colours (matched to bar-t* in tree.css) */
 .tm-t1 rect { fill: #ef4444; }

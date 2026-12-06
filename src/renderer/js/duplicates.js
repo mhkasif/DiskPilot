@@ -4,6 +4,7 @@ import { fmt, fmtDate } from './format.js';
 import { walkFiles } from './treewalk.js';
 import { removeFromTree } from './fileops.js';
 import { escapeHtml } from './escape.js';
+import { PARTIAL_DUP_TEXT } from './partial.js';
 import { packItems } from './treeTransfer.js';
 
 let currentDupGroups = [];
@@ -75,6 +76,7 @@ export async function renderDuplicatesPanel() {
       <div>
         <div class="panel-header-title">🔍 Duplicate File Finder</div>
         <div class="panel-header-subtitle">Find exact duplicate files taking up unnecessary space</div>
+        ${S.partial ? `<div class="panel-header-subtitle partial-note" id="dup-partial-note">${escapeHtml(PARTIAL_DUP_TEXT)}</div>` : ''}
       </div>
       <div class="panel-actions">
         <button class="panel-btn" id="dup-btn-close">Back to Tree</button>

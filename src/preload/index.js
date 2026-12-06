@@ -16,7 +16,7 @@ contextBridge.exposeInMainWorld('dt', {
 
   // ── file operations ───────────────────────────────────────────────────────
   deleteItem   : (p) => ipcRenderer.invoke('fs:delete', p),
-  deleteItems  : (paths) => ipcRenderer.invoke('fs:deleteBatch', paths),
+  deleteItems  : (paths, opts) => ipcRenderer.invoke('fs:deleteBatch', paths, opts),
   cancelDelete : ()  => ipcRenderer.invoke('fs:cancelDelete'),
   openItem     : (p) => ipcRenderer.invoke('fs:open', p),
   showInDir    : (p) => ipcRenderer.invoke('fs:showInDir', p),

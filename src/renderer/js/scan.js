@@ -5,6 +5,18 @@ import { updateStatusBar } from './statusBar.js';
 import { rebuildRows, VS } from './tree.js';
 import { startScanView } from './chartNav.js';
 import { rebuildTree, countNodes } from './treeTransfer.js';
+import { PARTIAL_BANNER_TEXT, scanDoneStatus } from './partial.js';
+
+export const STOP_NOTICE_MS = 3000;
+export const STOPPING_TEXT  = 'Stopping…';
+export const STOP_SLOW_TEXT = 'Still stopping — one folder takes long to list';
+
+let _stopTimer = null;
+let _loadingId = null; // scanId whose finished result is being pulled (Cancel is ignored then)
+
+function _clearStopTimer() {
+  if (_stopTimer !== null) { clearTimeout(_stopTimer); _stopTimer = null; }
+}
 
 // ── State visibility ──────────────────────────────────────────────────────────
 export function showState(s) {
@@ -16,6 +28,11 @@ export function showState(s) {
   if (el.featurePanel) el.featurePanel.style.display = s === 'panel' ? 'flex' : 'none';
   el.gridHeader.style.visibility   = s === 'tree'       ? 'visible' : 'hidden';
   if (el.filterBar) el.filterBar.classList.toggle('hidden', s !== 'tree' || !S.tree);
+  const showBanner = !!S.partial && !!S.tree && (s === 'tree' || s === 'chart' || s === 'panel');
+  if (el.partialBanner) {
+    el.partialBanner.classList.toggle('hidden', !showBanner);
+    if (showBanner) el.partialBanner.textContent = PARTIAL_BANNER_TEXT;
+  }
   // Track current view in state
   if (s === 'tree' || s === 'panel') S.currentView = s;
   // Sync view-toggle active state
@@ -39,6 +56,13 @@ export function showState(s) {
 export async function triggerScan(dirPath) {
   const p = (dirPath || el.pathInput.value.trim()).replace(/\/+$/, '');
   if (!p) { flashInput(); return; }
+
+  el.scanNotice.textContent = '';
+  _clearStopTimer();
+  S.partial  = false;
+  S.stopping = false;
+  el.btnCancelScan.disabled = false;
+  el.btnStop.disabled = false;
 
   startScanView(p);   // chart folder: kept for a rescan of the same root, reset for a new root
   S.rootPath = p;
@@ -66,7 +90,20 @@ export async function triggerScan(dirPath) {
   updateStatusBar('Scanning…', p);
 
   const myScanId = S.scanId;
-  const result = await window.dt.scan(p, myScanId);
+  let result;
+  try {
+    result = await window.dt.scan(p, myScanId);
+  } catch (err) {
+    if (S.scanId !== myScanId) return; // superseded: the newer scan owns the view
+    _clearStopTimer();
+    S.stopping = false;
+    S.scanning = false;
+    S.scanId   = null;
+    setToolbarBusy(false);
+    updateStatusBar(`Error: ${err.message || 'Unknown'}`);
+    showState(S.tree ? 'tree' : 'empty');
+    return;
+  }
 
   window.dt.trackEvent('scan_start', { path: p });
 
@@ -77,6 +114,8 @@ export async function triggerScan(dirPath) {
   }
 
   if (!result.ok) {
+    _clearStopTimer();
+    S.stopping = false;
     S.scanning = false;
     S.scanId   = null;
     setToolbarBusy(false);
@@ -84,6 +123,12 @@ export async function triggerScan(dirPath) {
     showState(S.tree ? 'tree' : 'empty');
     return;
   }
+
+  _clearStopTimer();
+  el.scanNotice.textContent = '';
+  S.stopping = false;
+  setToolbarBusy(true);
+  _loadingId = myScanId;
 
   // The tree arrives in bounded chunks (one huge IPC message would crash the app).
   // Stay in "scanning" state (cancel still works) until every chunk is in.
@@ -113,6 +158,7 @@ export async function triggerScan(dirPath) {
     return;
   } finally {
     window.dt.releaseScan(result.scanId); // free the main-process copy in every case
+    if (_loadingId === myScanId) _loadingId = null;
   }
 
   S.scanning = false;
@@ -120,6 +166,7 @@ export async function triggerScan(dirPath) {
   setToolbarBusy(false);
 
   S.tree   = tree;
+  S.partial = result.partial === true;
   S.scanId = result.scanId;
   if (S.tree.isDir) S.expanded.add(S.tree.path);
 
@@ -128,7 +175,7 @@ export async function triggerScan(dirPath) {
   showState('tree');
 
   const elapsed = ((Date.now() - S.scanStart) / 1000).toFixed(1);
-  updateStatusBar('Scan complete', p, S.tree.size, S.tree.files, S.tree.folders, elapsed);
+  updateStatusBar(scanDoneStatus(S.partial), p, S.tree.size, S.tree.files, S.tree.folders, elapsed);
 
   window.dt.trackEvent('scan_complete', {
     path: p,
@@ -139,17 +186,25 @@ export async function triggerScan(dirPath) {
 }
 
 export function cancelScan() {
-  if (S.scanId) window.dt.cancelScan(S.scanId);
-  S.scanning = false;
-  S.scanId   = null;
-  setToolbarBusy(false);
-  updateStatusBar('Scan cancelled.');
-  showState(S.tree ? 'tree' : 'empty');
+  if (!S.scanning || !S.scanId || S.stopping) return;
+  if (_loadingId === S.scanId) return; // the result is complete; let it open
+  S.stopping = true;
+  window.dt.cancelScan(S.scanId);
+  el.btnCancelScan.disabled = true;
+  el.btnStop.disabled = true;
+  el.scanHeadline.textContent = STOPPING_TEXT;
+  el.scanNotice.textContent = '';
+  updateStatusBar(STOPPING_TEXT, S.rootPath);
+  setToolbarBusy(true);
+  const id = S.scanId;
+  _stopTimer = setTimeout(() => {
+    if (S.stopping && S.scanId === id) el.scanNotice.textContent = STOP_SLOW_TEXT;
+  }, STOP_NOTICE_MS);
 }
 
 export function setToolbarBusy(busy) {
-  el.btnScan.disabled          = busy;
-  el.btnRefresh.disabled       = busy || !S.rootPath;
+  el.btnScan.disabled          = busy && !S.stopping;
+  el.btnRefresh.disabled       = (busy && !S.stopping) || !S.rootPath;
   el.btnStop.style.display     = busy ? 'inline-flex' : 'none';
   el.btnExpandAll.disabled     = busy || !S.tree;
   el.btnCollapseAll.disabled   = busy || !S.tree;
@@ -184,7 +239,8 @@ function _etaText(currentSize) {
 
 export function setupScanProgress() {
   window.dt.onScanProgress(d => {
-    if (!S.scanning) return;
+    if (!S.scanning || S.stopping) return;
+    if (d.scanId !== S.scanId) return;
     el.scanCurrentPath.textContent = d.path;
     el.scanCurrentSize.textContent = fmt(d.size);
     el.scanEta.textContent = _etaText(d.size);

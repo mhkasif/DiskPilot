@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { el } from './elements.js';
 import { fmt } from './format.js';
+import { isIncomplete, markLabel } from './partial.js';
 import { resolveChain, setViewPath, buildBreadcrumb, chartContextMenu } from './chartNav.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -184,6 +185,7 @@ function _render() {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.classList.add('tm-cell', `tm-t${tier}`);
     if (!node.isDir) g.classList.add('is-file');
+    if (isIncomplete(node)) g.classList.add('is-incomplete');
 
     const GAP  = 1.5;
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -204,7 +206,7 @@ function _render() {
       nameEl.classList.add('tm-name');
       nameEl.setAttribute('x', cx);
       nameEl.setAttribute('y', showSize ? cy - 9 : cy);
-      nameEl.textContent = _truncate(node.name, w, 12.5);
+      nameEl.textContent = _truncate(markLabel(node.name, node), w, 12.5);
       g.appendChild(nameEl);
     }
     if (showSize) {

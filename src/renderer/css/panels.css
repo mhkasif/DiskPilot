@@ -353,3 +353,10 @@ html.theme-dark .panel-btn-danger:hover:not(:disabled), html.theme-dark .panel-b
   border-radius: 4px;
   font-size: 10px;
 }
+
+.snap-partial-tag {
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
+  padding: 1px 6px; margin-left: 6px; border-radius: 8px;
+  background: rgba(234,179,8,.18); color: var(--text2);
+}
+.partial-note { color: var(--text2); }

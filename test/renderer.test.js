@@ -2,6 +2,7 @@
 // Runs the real src/renderer/js/scan.js and snapshots.js against fake DOM-dependent modules
 // (test/stubs) and a fake window.dt, to pin the renderer side of the chunked transfer.
 const test   = require('node:test');
+const { mock } = test;
 const assert = require('node:assert/strict');
 const path   = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -47,14 +48,14 @@ const loadReply = (id) => {
 };
 
 function fakeDt(over = {}) {
-  const log = { released: [], chunks: [], aborted: [], saved: [], committed: [], loadChunks: [], loadReleased: [] };
+  const log = { cancelled: [], released: [], chunks: [], aborted: [], saved: [], committed: [], loadChunks: [], loadReleased: [] };
   const flat = codec.flattenTree(sampleTree());
   const dt = {
     trackEvent() {},
     scan: async (p, id) => ({ ok: true, scanId: id, nodeCount: flat.nodes.length, chunkCount: codec.chunkCount(flat.nodes.length, 1) }),
     scanChunk: async (id, i) => { log.chunks.push(i); const c = codec.sliceChunk(flat, i, 1); return { ok: true, ...c }; },
     releaseScan: (id) => { log.released.push(id); },
-    cancelScan() {},
+    cancelScan(id) { log.cancelled.push(id); },
     saveSnapshotBegin: async (m) => ({ ok: true, uploadId: 'U1' }),
     saveSnapshotChunk: async (id, c) => { log.saved.push(c); return { ok: true }; },
     saveSnapshotCommit: async (id) => { log.committed.push(id); return { ok: true, id: 'snap-1', savedAt: 1 }; },
@@ -71,6 +72,8 @@ function fakeDt(over = {}) {
 
 function reset() {
   S.tree = null; S.scanning = false; S.scanId = null; S.expanded.clear();
+  S.partial = false; S.stopping = false;
+  el.partialBanner = { hidden: null, textContent: '', classList: { toggle(c, on) { if (c === 'hidden') el.partialBanner.hidden = on; } } };
   statusLog.length = 0; globalThis.alerts.length = 0;
 }
 
@@ -132,17 +135,22 @@ test('scan: a chunk failure with no message says Unknown', async () => {
   assert.equal(statusLog.at(-1), 'Error: Unknown');
 });
 
-test('scan: cancel while loading returns silently and still releases', async () => {
+test('scan: Cancel while loading results is ignored and the complete result opens', async () => {
   reset();
+  const flat = codec.flattenTree(sampleTree());
   const { log } = fakeDt({
     scanChunk: async (id, i) => {
       if (i === 1) scan.cancelScan();
-      return { ok: true, nodes: [], parents: [] };
+      return { ok: true, ...codec.sliceChunk(flat, i, 1) };
     },
   });
   await scan.triggerScan('/r');
-  assert.equal(S.tree, null);
-  assert.equal(statusLog.at(-1), 'Scan cancelled.');
+  assert.deepEqual(S.tree, sampleTree());
+  assert.equal(S.partial, false);
+  assert.equal(statusLog.at(-1), 'Scan complete');
+  assert.equal(statusLog.includes('Scan cancelled.'), false);
+  assert.equal(statusLog.includes('Stopping…'), false);
+  assert.deepEqual(log.cancelled, []);
   assert.equal(log.released.length, 1);
 });
 
@@ -170,7 +178,7 @@ test('scan: main-side failure shows the error and does not release', async () =>
 });
 
 const tick = (ms = 4) => new Promise(r => setTimeout(r, ms)); // scan ids are Date.now() based
-function deferred() { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; }
+function deferred() { let resolve, reject; const promise = new Promise((res, rej) => { resolve = res; reject = rej; }); return { promise, resolve, reject }; }
 
 test('scan: the cancelled reply of a superseded scan does not break the newer scan', async () => {
   reset();
@@ -233,25 +241,30 @@ test('scan: a stale ok reply neither loads chunks nor overwrites the newer headl
   assert.deepEqual(log.released, [ids[0], ids[1]]);
 });
 
-test('scan: a cancelled reply after the user cancelled does nothing more', async () => {
+test('scan: a discard reply while stopping ends the scan view with "Scan cancelled."', async () => {
   reset();
   const first = deferred();
   fakeDt({ scan: () => first.promise });
   const p = scan.triggerScan('/r');
   await tick();
   scan.cancelScan();
-  statusLog.length = 0;
   first.resolve({ ok: false, cancelled: true });
   await p;
-  assert.deepEqual(statusLog, []);
+  assert.equal(statusLog.at(-1), 'Scan cancelled.');
+  assert.equal(S.scanning, false);
+  assert.equal(S.stopping, false);
+  assert.equal(S.scanId, null);
+  assert.equal(el.stateEmpty.style.display, 'flex');
+  assert.equal(el.btnScan.disabled, false);
 });
 
-test('scan: a chunk call that rejects after a cancel leaves state and status alone', async () => {
+test('scan: a chunk failure after an ignored Cancel shows the error like any other', async () => {
   reset();
-  fakeDt({ scanChunk: async () => { scan.cancelScan(); throw new Error('late boom'); } });
+  const { log } = fakeDt({ scanChunk: async () => { scan.cancelScan(); throw new Error('late boom'); } });
   await scan.triggerScan('/r');
-  assert.equal(statusLog.at(-1), 'Scan cancelled.');
-  assert.equal(statusLog.some(m => m.startsWith('Error:')), false);
+  assert.equal(statusLog.at(-1), 'Error: late boom');
+  assert.deepEqual(log.cancelled, []);
+  assert.equal(S.scanning, false);
 });
 
 test('scan: a chunk call that rejects after being superseded leaves the newer scan alone', async () => {
@@ -262,6 +275,198 @@ test('scan: a chunk call that rejects after being superseded leaves the newer sc
   assert.equal(S.scanning, true);
   assert.equal(statusLog.some(m => m.startsWith('Error:')), false);
   assert.equal(el.btnScan.disabled, true);
+});
+
+// ── P1: cancel keeps the result ──────────────────────────────────────────────
+async function startPending() {
+  reset();
+  const first = deferred();
+  const dtx = fakeDt({ scan: () => first.promise });
+  const p = scan.triggerScan('/r');
+  await tick();
+  return { first, p, ...dtx, id: S.scanId };
+}
+const partialTree = () => ({ ...dir('root', [file('a', 5)]), incomplete: true, partial: true });
+function partialReply(id, tree = partialTree()) {
+  const flat = codec.flattenTree(tree);
+  return { flat, reply: { ok: true, partial: true, scanId: id, nodeCount: flat.nodes.length, chunkCount: codec.chunkCount(flat.nodes.length, 1) } };
+}
+
+test('cancel: Stopping… is shown, S.scanId is kept, main is asked once', async () => {
+  const { first, p, log, id } = await startPending();
+  scan.cancelScan(); scan.cancelScan();
+  assert.deepEqual(log.cancelled, [id]);
+  assert.equal(S.stopping, true);
+  assert.equal(S.scanId, id);
+  assert.equal(S.scanning, true);
+  assert.equal(el.scanHeadline.textContent, 'Stopping…');
+  assert.equal(statusLog.at(-1), 'Stopping…');
+  assert.equal(el.btnScan.disabled, false);
+  assert.equal(el.btnStop.disabled, true);
+  first.resolve({ ok: false, cancelled: true });
+  await p;
+});
+
+test('cancel: the slow-stop notice appears at 3 s, not before, and the wait continues', async () => {
+  const { first, p } = await startPending();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    mock.timers.tick(2999);
+    assert.equal(el.scanNotice.textContent, '');
+    mock.timers.tick(1);
+    assert.equal(el.scanNotice.textContent, scan.STOP_SLOW_TEXT);
+    assert.equal(S.scanning, true);
+    assert.equal(S.stopping, true);
+  } finally {
+    mock.timers.reset();
+  }
+  first.resolve({ ok: false, cancelled: true });
+  await p;
+});
+
+test('cancel: a partial reply loads and opens like a finished scan', async () => {
+  const { first, p, log, id } = await startPending();
+  scan.cancelScan();
+  const { flat, reply } = partialReply(id);
+  const dtx = globalThis.window.dt;
+  dtx.scanChunk = async (sid, i) => ({ ok: true, ...codec.sliceChunk(flat, i, 1) });
+  first.resolve(reply);
+  await p;
+  assert.equal(S.partial, true);
+  assert.equal(S.stopping, false);
+  assert.equal(S.scanning, false);
+  assert.deepEqual(S.tree, partialTree());
+  assert.equal(statusLog.at(-1), 'Partial scan — sizes are lower bounds');
+  assert.equal(el.treeWrap.style.display, 'flex');
+  assert.equal(el.partialBanner.hidden, false);
+  assert.equal(statusLog.includes('Scan cancelled.'), false);
+  assert.equal(log.released.length, 1);
+  assert.equal(el.btnScan.disabled, false);
+});
+
+test('cancel: a complete reply after Cancel (the cancel raced the end) opens as complete', async () => {
+  const { first, p, id } = await startPending();
+  scan.cancelScan();
+  const flat = codec.flattenTree(sampleTree());
+  globalThis.window.dt.scanChunk = async (sid, i) => ({ ok: true, ...codec.sliceChunk(flat, i, 1) });
+  first.resolve({ ok: true, partial: false, scanId: id, nodeCount: flat.nodes.length, chunkCount: 3 });
+  await p;
+  assert.equal(S.partial, false);
+  assert.equal(statusLog.at(-1), 'Scan complete');
+  assert.equal(el.partialBanner.hidden, true);
+});
+
+test('cancel: the next scan resets the partial state', async () => {
+  const { first, p, id } = await startPending();
+  scan.cancelScan();
+  const { flat, reply } = partialReply(id);
+  globalThis.window.dt.scanChunk = async (sid, i) => ({ ok: true, ...codec.sliceChunk(flat, i, 1) });
+  first.resolve(reply);
+  await p;
+  assert.equal(S.partial, true);
+  await tick();
+  const seen = [];
+  const full = codec.flattenTree(sampleTree());
+  fakeDt({
+    scan: async (pp, sid) => { seen.push([S.partial, S.stopping]); return { ok: true, partial: false, scanId: sid, nodeCount: full.nodes.length, chunkCount: 3 }; },
+    scanChunk: async (sid, i) => ({ ok: true, ...codec.sliceChunk(full, i, 1) }),
+  });
+  await scan.triggerScan('/r');
+  assert.deepEqual(seen, [[false, false]]);
+  assert.equal(el.partialBanner.hidden, true);
+});
+
+test('cancel: a new scan during Stopping drops the old result', async () => {
+  const first = deferred();
+  const second = deferred();
+  reset();
+  let calls = 0;
+  const ids = [];
+  const { log } = fakeDt({ scan: (pp, sid) => { ids.push(sid); return ++calls === 1 ? first.promise : second.promise; } });
+  const p1 = scan.triggerScan('/r');
+  await tick();
+  scan.cancelScan();
+  const p2 = scan.triggerScan('/r');
+  await tick();
+  first.resolve({ ok: true, partial: true, scanId: ids[0], nodeCount: 1, chunkCount: 1 });
+  await p1;
+  assert.deepEqual(log.released, [ids[0]]);
+  assert.deepEqual(log.chunks, []);
+  assert.equal(S.stopping, false);
+  const full = codec.flattenTree(sampleTree());
+  globalThis.window.dt.scanChunk = async (sid, i) => ({ ok: true, ...codec.sliceChunk(full, i, 1) });
+  second.resolve({ ok: true, partial: false, scanId: ids[1], nodeCount: full.nodes.length, chunkCount: 3 });
+  await p2;
+  assert.deepEqual(S.tree, sampleTree());
+  assert.equal(S.partial, false);
+});
+
+test('cancel: an empty-path Scan press during Stopping changes nothing', async () => {
+  const { first, p, log } = await startPending();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    el.pathInput.value = '';
+    await scan.triggerScan('');
+    assert.equal(S.stopping, true);
+    mock.timers.tick(3000);
+    assert.equal(el.scanNotice.textContent, scan.STOP_SLOW_TEXT);
+  } finally {
+    mock.timers.reset();
+  }
+  assert.deepEqual(log.cancelled.length, 1);
+  first.resolve({ ok: false, cancelled: true });
+  await p;
+});
+
+test('cancel: Scan and Refresh are disabled again while Loading results', async () => {
+  reset();
+  S.rootPath = '/r';
+  const seen = [];
+  const flat = codec.flattenTree(sampleTree());
+  fakeDt({ scanChunk: async (sid, i) => { seen.push([el.btnScan.disabled, el.btnRefresh.disabled]); return { ok: true, ...codec.sliceChunk(flat, i, 1) }; } });
+  await scan.triggerScan('/r');
+  assert.deepEqual(seen[0], [true, true]);
+});
+
+test('cancel: with no scan running Cancel does nothing', () => {
+  reset();
+  const { log } = fakeDt();
+  scan.cancelScan();
+  assert.deepEqual(log.cancelled, []);
+  assert.deepEqual(statusLog, []);
+});
+
+test('setToolbarBusy: Scan and Refresh stay usable only while stopping', () => {
+  reset();
+  S.rootPath = '/r';
+  S.stopping = true;
+  scan.setToolbarBusy(true);
+  assert.equal(el.btnScan.disabled, false);
+  assert.equal(el.btnRefresh.disabled, false);
+  S.stopping = false;
+  scan.setToolbarBusy(true);
+  assert.equal(el.btnScan.disabled, true);
+  assert.equal(el.btnRefresh.disabled, true);
+});
+
+test('progress: only events of the current scan, while scanning and not stopping, update the view', () => {
+  reset();
+  let handler;
+  fakeDt({ onScanProgress: (cb) => { handler = cb; } });
+  scan.setupScanProgress();
+  S.scanning = true; S.scanId = 'A';
+  handler({ scanId: 'A', path: '/p', size: 5 });
+  assert.equal(el.scanCurrentPath.textContent, '/p');
+  handler({ scanId: 'B', path: '/q', size: 9 });
+  assert.equal(el.scanCurrentPath.textContent, '/p');
+  S.stopping = true;
+  handler({ scanId: 'A', path: '/z', size: 9 });
+  assert.equal(el.scanCurrentPath.textContent, '/p');
+  S.stopping = false; S.scanning = false;
+  handler({ scanId: 'A', path: '/z', size: 9 });
+  assert.equal(el.scanCurrentPath.textContent, '/p');
 });
 
 // ── snapshots.js ─────────────────────────────────────────────────────────────
@@ -541,4 +746,438 @@ test('compare: after a compare the button reflects the selection', async () => {
   assert.equal(compare.disabled, true); // one selected: still disabled
   rows[0].kids['.snap-cb'].listeners.change({ target: { checked: true } });
   assert.equal(compare.disabled, false);
+});
+
+// ── P1: partial snapshots ────────────────────────────────────────────────────
+test('compareState: table', () => {
+  const L = [{ id: 'a' }, { id: 'b' }, { id: 'c', partial: true }, { id: 'd', partial: true }, { id: 'e', partial: false }];
+  const T = 'Partial scans cannot be compared';
+  assert.deepEqual(snaps.compareState(['a', 'b'], L, false), { disabled: false, title: '' });
+  assert.deepEqual(snaps.compareState(['a', 'c'], L, false), { disabled: true, title: T });
+  assert.deepEqual(snaps.compareState(['c', 'd'], L, false), { disabled: true, title: T });
+  assert.deepEqual(snaps.compareState(['a'], L, false), { disabled: true, title: '' });
+  assert.deepEqual(snaps.compareState(['a', 'b'], L, true), { disabled: true, title: '' });
+  assert.deepEqual(snaps.compareState(['a', 'e'], L, false), { disabled: false, title: '' });
+  assert.deepEqual(snaps.compareState(new Set(['a', 'b']), L, false), { disabled: false, title: '' });
+  assert.deepEqual(snaps.compareState(['a', 'c', 'x'], L, false), { disabled: true, title: T });
+});
+
+test('snapshot save: a partial tree is saved with partial:true', async () => {
+  reset();
+  const seen = [];
+  fakeDt({ saveSnapshotBegin: async (m) => { seen.push(m); return { ok: true, uploadId: 'U1' }; } });
+  const { click } = await clickSave();
+  S.partial = true;
+  await assert.doesNotReject(click());
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].partial, true);
+  assert.equal(seen[0].rootPath, '/r');
+});
+
+test('snapshot save: a complete tree sends no partial key', async () => {
+  reset();
+  const seen = [];
+  fakeDt({ saveSnapshotBegin: async (m) => { seen.push(m); return { ok: true, uploadId: 'U1' }; } });
+  const { click } = await clickSave();
+  S.partial = false;
+  await assert.doesNotReject(click());
+  assert.equal(seen.length, 1);
+  assert.equal('partial' in seen[0], false);
+  assert.deepEqual(Object.keys(seen[0]).sort(), ['nodeCount', 'rootPath']);
+});
+
+async function renderList(list, over = {}) {
+  S.tree = sampleTree(); S.rootPath = '/r';
+  for (const k of Object.keys(buttons)) delete buttons[k];
+  const rows = [];
+  let made;
+  const realCreate = globalThis.document.createElement;
+  globalThis.document.createElement = () => { const r = makeRow(); rows.push(r); return r; };
+  try {
+    made = fakeDt({ listSnapshots: async () => ({ ok: true, list }), ...over });
+    await snaps.renderSnapshotsPanel();
+    await new Promise(r => setImmediate(r));
+  } finally { globalThis.document.createElement = realCreate; }
+  return { rows, compare: buttons['snap-btn-compare'], log: made.log };
+}
+const snapList3 = () => [
+  { id: 'snap-1', rootPath: '/r', savedAt: 1, totalSize: 1, files: 1, folders: 0 },
+  { id: 'snap-2', rootPath: '/r', savedAt: 2, totalSize: 1, files: 1, folders: 0 },
+  { id: 'snap-3', rootPath: '/r', savedAt: 3, totalSize: 1, files: 1, folders: 0, partial: true },
+];
+
+test('snapshot list: only partial snapshots carry the tag', async () => {
+  reset();
+  const { rows } = await renderList(snapList3());
+  assert.equal(rows.length, 3);
+  assert.match(rows[2].innerHTML, /snap-partial-tag/);
+  assert.doesNotMatch(rows[0].innerHTML, /snap-partial-tag/);
+  assert.doesNotMatch(rows[1].innerHTML, /snap-partial-tag/);
+  assert.match(rows[0].innerHTML, /\/r<\/strong>\s*\n\s*<div style="font-size:11px/);
+  assert.match(rows[2].innerHTML, /\/r<\/strong> <span class="snap-partial-tag">partial<\/span>\s*\n/);
+});
+
+test('snapshot list: Compare is disabled when a selected snapshot is partial', async () => {
+  reset();
+  let r = await renderList(snapList3());
+  r.rows[0].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  r.rows[2].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  assert.equal(r.compare.disabled, true);
+  assert.equal(r.compare.title, 'Partial scans cannot be compared');
+  r = await renderList(snapList3());
+  r.rows[0].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  r.rows[1].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  assert.equal(r.compare.disabled, false);
+  assert.equal(r.compare.title, '');
+});
+
+test('compare: a click with a partial snapshot selected loads nothing', async () => {
+  reset();
+  let loads = 0;
+  const r = await renderList(snapList3(), { loadSnapshot: async (id) => { loads++; return loadReply(id); } });
+  r.rows[0].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  r.rows[2].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  await r.compare.listeners.click();
+  assert.equal(loads, 0);
+  assert.deepEqual(r.log.loadReleased, []);
+});
+
+test('compare: after a compare the button stays disabled when the selection became a partial pair', async () => {
+  reset();
+  putSnap('snap-1', 1, sampleTree());
+  putSnap('snap-2', 2, sampleTree());
+  let release;
+  const gate = new Promise(res => { release = res; });
+  const r = await renderList(snapList3(), { loadSnapshot: async (id) => { await gate; return loadReply(id); } });
+  r.rows[0].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  r.rows[1].kids['.snap-cb'].listeners.change({ target: { checked: true } });
+  assert.equal(r.compare.disabled, false);
+  const p = r.compare.listeners.click();
+  r.rows[1].kids['.snap-cb'].listeners.change({ target: { checked: false } });
+  r.rows[2].kids['.snap-cb'].listeners.change({ target: { checked: true } }); // snap-1 + partial snap-3
+  release();
+  await p;
+  assert.equal(r.compare.disabled, true);
+});
+
+// ── cancel flow: pins found by the mutation sweep ────────────────────────────
+test('scan.js: the designed Stopping copy and delay', () => {
+  assert.equal(scan.STOPPING_TEXT, 'Stopping…');
+  assert.equal(scan.STOP_SLOW_TEXT, 'Still stopping — one folder takes long to list');
+  assert.equal(scan.STOP_NOTICE_MS, 3000);
+});
+
+test('cancel: the Stopping view disables Cancel and keeps the Stop button visible', async () => {
+  const { first, p } = await startPending();
+  el.btnCancelScan.disabled = false;
+  el.btnStop.style.display = 'none';
+  scan.cancelScan();
+  assert.equal(el.btnCancelScan.disabled, true);
+  assert.equal(el.btnStop.style.display, 'inline-flex');
+  first.resolve({ ok: false, cancelled: true });
+  await p;
+});
+
+test('cancel: the next scan clears the notice and re-enables Cancel and Stop', async () => {
+  const { first, p } = await startPending();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    mock.timers.tick(3000);
+  } finally {
+    mock.timers.reset();
+  }
+  assert.equal(el.scanNotice.textContent, scan.STOP_SLOW_TEXT);
+  assert.equal(el.btnCancelScan.disabled, true);
+  assert.equal(el.btnStop.disabled, true);
+  first.resolve({ ok: false, cancelled: true });
+  await p;
+  await tick();
+  fakeDt({ scan: async () => ({ ok: false, error: 'x' }) });
+  await scan.triggerScan('/r');
+  assert.equal(el.scanNotice.textContent, '');
+  assert.equal(el.btnCancelScan.disabled, false);
+  assert.equal(el.btnStop.disabled, false);
+});
+
+test('cancel: Cancel after a finished scan does nothing', async () => {
+  reset();
+  const { log } = fakeDt();
+  await scan.triggerScan('/r');
+  assert.equal(S.scanning, false);
+  assert.ok(S.scanId);
+  statusLog.length = 0;
+  scan.cancelScan();
+  assert.deepEqual(log.cancelled, []);
+  assert.equal(S.stopping, false);
+  assert.deepEqual(statusLog, []);
+});
+
+test('cancel: an older scan finishing its load does not make Cancel work on the newer loading scan', async () => {
+  reset();
+  const gates = {};
+  const flat = codec.flattenTree(sampleTree());
+  const ids = [];
+  const { log } = fakeDt({
+    scan: async (pp, sid) => { ids.push(sid); gates[sid] = deferred(); return { ok: true, partial: false, scanId: sid, nodeCount: flat.nodes.length, chunkCount: 3 }; },
+    scanChunk: async (sid, i) => { await gates[sid].promise; return { ok: true, ...codec.sliceChunk(flat, i, 1) }; },
+  });
+  const p1 = scan.triggerScan('/r');
+  await tick();
+  const p2 = scan.triggerScan('/r');
+  await tick();
+  assert.equal(ids.length, 2);
+  gates[ids[0]].resolve();
+  await p1;
+  scan.cancelScan(); // the newer scan is loading its complete result: Cancel is ignored
+  assert.deepEqual(log.cancelled, []);
+  assert.equal(S.stopping, false);
+  gates[ids[1]].resolve();
+  await p2;
+  assert.deepEqual(S.tree, sampleTree());
+});
+
+test('progress: the handler is registered through onScanProgress', () => {
+  reset();
+  let handler = null;
+  fakeDt({ onScanProgress: (cb) => { handler = cb; } });
+  scan.setupScanProgress();
+  assert.equal(typeof handler, 'function');
+});
+
+// ── code gate round 1 ────────────────────────────────────────────────────────
+test('cancel: a reply before 3 s leaves no stale "Still stopping" notice behind', async () => {
+  const { first, p } = await startPending();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    mock.timers.tick(1000);
+    first.resolve({ ok: false, cancelled: true });
+    await p;
+    mock.timers.tick(5000);
+    assert.equal(el.scanNotice.textContent, '');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('cancel: a new Scan before 3 s leaves no stale "Still stopping" notice behind', async () => {
+  const first = deferred();
+  const second = deferred();
+  reset();
+  let calls = 0;
+  fakeDt({ scan: () => (++calls === 1 ? first.promise : second.promise) });
+  const p1 = scan.triggerScan('/r');
+  await tick();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let p2;
+  try {
+    scan.cancelScan();
+    mock.timers.tick(1000);
+    p2 = scan.triggerScan('/r');
+    scan.cancelScan(); // the new scan is stopping too, but its own timer starts later
+    mock.timers.tick(1999);
+    assert.equal(el.scanNotice.textContent, '');
+    mock.timers.tick(1001);
+    assert.equal(el.scanNotice.textContent, scan.STOP_SLOW_TEXT); // the new scan's own timer
+  } finally {
+    mock.timers.reset();
+  }
+  first.resolve({ ok: false, cancelled: true });
+  second.resolve({ ok: false, cancelled: true });
+  await Promise.all([p1, p2]);
+});
+
+test('cancel: a new Scan (not stopping) before 3 s never shows the old notice', async () => {
+  const first = deferred();
+  const second = deferred();
+  reset();
+  let calls = 0;
+  fakeDt({ scan: () => (++calls === 1 ? first.promise : second.promise) });
+  const p1 = scan.triggerScan('/r');
+  await tick();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let p2;
+  try {
+    scan.cancelScan();
+    mock.timers.tick(1000);
+    p2 = scan.triggerScan('/r');
+    mock.timers.tick(5000);
+    assert.equal(el.scanNotice.textContent, '');
+  } finally {
+    mock.timers.reset();
+  }
+  first.resolve({ ok: false, cancelled: true });
+  second.resolve({ ok: false, cancelled: true });
+  await Promise.all([p1, p2]);
+});
+
+test('cancel: the notice is cleared when the result arrives, so Loading results never shows it', async () => {
+  const { first, p, id } = await startPending();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    mock.timers.tick(3000);
+  } finally {
+    mock.timers.reset();
+  }
+  assert.equal(el.scanNotice.textContent, scan.STOP_SLOW_TEXT);
+  const { flat, reply } = partialReply(id);
+  const seen = [];
+  globalThis.window.dt.scanChunk = async (sid, i) => { seen.push(el.scanNotice.textContent); return { ok: true, ...codec.sliceChunk(flat, i, 1) }; };
+  first.resolve(reply);
+  await p;
+  assert.ok(seen.length > 0);
+  assert.deepEqual(seen.filter(t => t !== ''), []);
+  assert.equal(el.scanNotice.textContent, '');
+});
+
+test('scan: a rejecting scan call is shown as an error and resets the scan view', async () => {
+  reset();
+  fakeDt({ scan: async () => { throw new Error('ipc boom'); } });
+  await assert.doesNotReject(scan.triggerScan('/r'));
+  assert.equal(statusLog.at(-1), 'Error: ipc boom');
+  assert.equal(S.scanning, false);
+  assert.equal(S.stopping, false);
+  assert.equal(S.scanId, null);
+  assert.equal(el.btnScan.disabled, false);
+  assert.equal(el.stateEmpty.style.display, 'flex');
+});
+
+test('scan: a rejecting scan call after Cancel resets stopping too', async () => {
+  const first = deferred();
+  reset();
+  fakeDt({ scan: () => first.promise });
+  const p = scan.triggerScan('/r');
+  await tick();
+  scan.cancelScan();
+  first.reject(new Error('late'));
+  await assert.doesNotReject(p);
+  assert.equal(S.stopping, false);
+  assert.equal(S.scanning, false);
+  assert.equal(statusLog.at(-1), 'Error: late');
+});
+
+test('scan: a rejection of a superseded scan leaves the newer scan alone', async () => {
+  const first = deferred();
+  const second = deferred();
+  reset();
+  let calls = 0;
+  fakeDt({ scan: () => (++calls === 1 ? first.promise : second.promise) });
+  const p1 = scan.triggerScan('/r');
+  await tick();
+  const p2 = scan.triggerScan('/r');
+  await tick();
+  first.reject(new Error('old boom'));
+  await assert.doesNotReject(p1);
+  assert.equal(S.scanning, true);
+  assert.notEqual(S.scanId, null);
+  assert.equal(statusLog.includes('Error: old boom'), false);
+  second.resolve({ ok: false, cancelled: true });
+  await p2;
+});
+
+test('compare: a loaded snapshot whose meta says partial is never compared, even if the list was stale', async () => {
+  reset();
+  putSnap('snap-p1', 10, sampleTree());
+  putSnap('snap-p2', 20, sampleTree());
+  snapStore['snap-p2'].meta.partial = true;
+  const { log, compare, card } = await openCompare(listOf('snap-p1', 'snap-p2'));
+  assert.equal(compare.disabled, false); // the list does not know
+  card.innerHTML = '';
+  globalThis.alerts.length = 0;
+  await compare.listeners.click();
+  assert.equal(card.innerHTML, '');
+  assert.deepEqual(globalThis.alerts, ['Partial scans cannot be compared.']);
+  assert.deepEqual(log.loadReleased, ['L-snap-p1', 'L-snap-p2']);
+  assert.equal(compare.disabled, false);
+});
+
+test('compare: a partial first snapshot (older or newer by date) is refused as well', async () => {
+  for (const [ids, flagged] of [[['snap-q1', 'snap-q2'], 'snap-q1'], [['snap-q3', 'snap-q4'], 'snap-q4']]) {
+    reset();
+    putSnap(ids[0], 10, sampleTree());
+    putSnap(ids[1], 20, sampleTree());
+    snapStore[flagged].meta.partial = true;
+    const { compare, card } = await openCompare(listOf(...ids));
+    card.innerHTML = '';
+    globalThis.alerts.length = 0;
+    await compare.listeners.click();
+    assert.equal(card.innerHTML, '', flagged);
+    assert.deepEqual(globalThis.alerts, ['Partial scans cannot be compared.'], flagged);
+  }
+});
+
+test('compare: a failing load on either side neither throws nor renders nor alerts', async () => {
+  for (const failing of ['snap-r1', 'snap-r2']) {
+    reset();
+    putSnap('snap-r1', 10, sampleTree());
+    putSnap('snap-r2', 20, sampleTree());
+    const { compare, card } = await openCompare(listOf('snap-r1', 'snap-r2'), {
+      loadSnapshot: async (id) => (id === failing ? { ok: false, error: 'gone' } : loadReply(id)),
+    });
+    card.innerHTML = '';
+    globalThis.alerts.length = 0;
+    await assert.doesNotReject(compare.listeners.click());
+    assert.equal(card.innerHTML, '', failing);
+    assert.deepEqual(globalThis.alerts, [], failing);
+  }
+});
+
+test('scan: a rejection without a message says Unknown', async () => {
+  reset();
+  fakeDt({ scan: async () => { throw new Error(''); } });
+  await scan.triggerScan('/r');
+  assert.equal(statusLog.at(-1), 'Error: Unknown');
+});
+
+test('cancel: a rejecting scan call before 3 s leaves no stale "Still stopping" notice behind', async () => {
+  const first = deferred();
+  reset();
+  fakeDt({ scan: () => first.promise });
+  const p = scan.triggerScan('/r');
+  await tick();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    mock.timers.tick(1000);
+    first.reject(new Error('late'));
+    await p;
+    mock.timers.tick(5000);
+    assert.equal(el.scanNotice.textContent, '');
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('compare: two complete snapshots render a diff table and raise no alert', async () => {
+  reset();
+  putSnap('snap-s1', 10, dir('root', [file('a', 5), file('b', 5)]));
+  putSnap('snap-s2', 20, dir('root', [file('a', 8), file('c', 3)]));
+  const { compare, card } = await openCompare(listOf('snap-s1', 'snap-s2'));
+  card.innerHTML = '';
+  globalThis.alerts.length = 0;
+  await assert.doesNotReject(compare.listeners.click());
+  assert.deepEqual(globalThis.alerts, []);
+  assert.match(card.innerHTML, /<table/);
+  assert.match(card.innerHTML, /DELETED/);
+  assert.match(card.innerHTML, /NEW/);
+});
+
+test('cancel: an ok reply before 3 s leaves no stale "Still stopping" notice behind', async () => {
+  const { first, p, id } = await startPending();
+  const { flat, reply } = partialReply(id);
+  globalThis.window.dt.scanChunk = async (sid, i) => ({ ok: true, ...codec.sliceChunk(flat, i, 1) });
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    scan.cancelScan();
+    mock.timers.tick(1000);
+    first.resolve(reply);
+    await p;
+    assert.equal(S.stopping, false);
+    mock.timers.tick(5000);
+    assert.equal(el.scanNotice.textContent, '');
+  } finally {
+    mock.timers.reset();
+  }
 });

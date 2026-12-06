@@ -11,6 +11,8 @@ export const S = {
   unitMode   : 'auto',
   scanning   : false,
   scanId     : null,
+  partial    : false,   // the shown tree is a user-cancelled partial result
+  stopping   : false,   // Cancel pressed, waiting for the main process to stop
   scanStart  : 0,
   rootPath   : null,
   viewPath   : null,    // folder shown by the chart views (path string, resolved against tree each render)

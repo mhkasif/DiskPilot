@@ -114,10 +114,12 @@ test('serving the last chunk does not free the entry (release does)', async () =
   await call('fs:releaseScan', A, 'sc-4');
 });
 
-test('fs:cancelScan frees the pending entry', async () => {
+test('fs:cancelScan after the scan finished keeps the result (only fs:releaseScan frees it)', async () => {
   const A = new Sender(5);
   await call('fs:scan', A, makeFixture(), 'sc-5');
   await call('fs:cancelScan', A, 'sc-5');
+  assert.equal((await call('fs:scanChunk', A, 'sc-5', 0)).ok, true);
+  await call('fs:releaseScan', A, 'sc-5');
   assert.equal((await call('fs:scanChunk', A, 'sc-5', 0)).ok, false);
 });
 
@@ -367,7 +369,7 @@ test('the same scanId in two windows does not collide', async () => {
   ]);
   assert.equal(ra.ok, true);
   assert.equal(rb.ok, true);
-  await call('fs:cancelScan', A, 'same-id');
+  await call('fs:releaseScan', A, 'same-id');
   assert.equal((await call('fs:scanChunk', A, 'same-id', 0)).ok, false);
   assert.equal((await call('fs:scanChunk', B, 'same-id', 0)).ok, true);
 });
@@ -379,11 +381,15 @@ test('cancelScan from another window does not cancel a running scan', async () =
   assert.equal((await p).ok, true);
 });
 
-test('cancelScan cancels the caller\'s running scan', async () => {
+test('cancelScan cuts the caller\'s running scan into a partial result', async () => {
   const A = new Sender(60);
   const p = call('fs:scan', A, makeFixture(), 'sc-run2');
   await call('fs:cancelScan', A, 'sc-run2');
-  assert.deepEqual(await p, { ok: false, cancelled: true });
+  const r = await p;
+  assert.equal(r.ok, true);
+  assert.equal(r.partial, true);
+  assert.equal(r.nodeCount, 1);
+  await call('fs:releaseScan', A, 'sc-run2');
 });
 
 test('a nonexistent path yields an error node, not a failure', async () => {
@@ -586,15 +592,19 @@ test('crash or destroy of a window that has no state is harmless', async () => {
   assert.doesNotThrow(() => S.emit('destroyed'));
 });
 
-test('cancelScan right after a scan of a single file discards the finished result', async () => {
+test('cancelScan right after a scan of a single file keeps the finished file', async () => {
   const A = new Sender(90);
   const file = path.join(mkTmp('single'), 'one.txt');
   fs.writeFileSync(file, 'x');
   const p = call('fs:scan', A, file, 'sc-single');
   await call('fs:cancelScan', A, 'sc-single');
-  assert.deepEqual(await p, { ok: false, cancelled: true });
-  assert.equal((await call('fs:scanChunk', A, 'sc-single', 0)).ok, false);
-  assert.equal(existingState(A).transfer, null);
+  const r = await p;
+  assert.equal(r.ok, true);
+  assert.equal(r.partial, false);
+  assert.equal(r.nodeCount, 1);
+  assert.equal((await call('fs:scanChunk', A, 'sc-single', 0)).ok, true);
+  assert.notEqual(existingState(A).transfer, null);
+  await call('fs:releaseScan', A, 'sc-single');
 });
 
 // ── snapshot id validation ───────────────────────────────────────────────────
@@ -699,7 +709,7 @@ test('snapshot:load reply has only meta and scalar fields, no tree', async () =>
   const res = await call('snapshot:load', S, 'snap-9001');
   assert.deepEqual(Object.keys(res).sort(), ['chunkCount', 'loadId', 'meta', 'nodeCount', 'ok']);
   assert.equal(res.ok, true);
-  assert.deepEqual(res.meta, { id: 'snap-9001', rootPath: '/r', savedAt: 123, version: '9.9.9' });
+  assert.deepEqual(res.meta, { id: 'snap-9001', rootPath: '/r', savedAt: 123, version: '9.9.9', partial: false });
   assert.equal(res.nodeCount, 4);
   assert.equal(res.chunkCount, 1);
   assert.equal(typeof res.loadId, 'string');
@@ -916,4 +926,70 @@ test('snapshot:load from an already destroyed sender resolves ok:false instead o
   const r = await call('snapshot:load', S, 'snap-9021');
   assert.equal(r.ok, false);
   assert.equal(typeof r.error, 'string');
+});
+
+// ── snapshot partial flag ────────────────────────────────────────────────────
+async function listEntry(sender, id) {
+  const r = await call('snapshot:list', sender);
+  assert.equal(r && r.ok, true);
+  const e = r.list.find(x => x.id === id);
+  assert.ok(e, `list entry ${id}`);
+  return e;
+}
+async function uploadWith(sender, extra) {
+  const b = await call('snapshot:saveBegin', sender, { rootPath: '/r', nodeCount: 1, ...extra });
+  assert.equal(b && b.ok, true);
+  assert.equal((await call('snapshot:saveChunk', sender, b.uploadId, chunkOf([d('root', [])], [-1]))).ok, true);
+  const res = await call('snapshot:saveCommit', sender, b.uploadId);
+  assert.equal(res && res.ok, true);
+  const saved = JSON.parse(fs.readFileSync(path.join(USER_DATA, 'snapshots', `${res.id}.json`), 'utf8'));
+  return { res, saved };
+}
+
+test('snapshot: a partial upload is stored with partial:true and listed and loaded as partial', async () => {
+  const S = new Sender(230);
+  const { res, saved } = await uploadWith(S, { partial: true });
+  assert.equal(saved.partial, true);
+  const entry = await listEntry(S, res.id);
+  assert.equal(entry.partial, true);
+  const ld = await call('snapshot:load', S, res.id);
+  assert.equal(ld && ld.ok, true);
+  assert.equal(ld.meta.partial, true);
+});
+
+test('snapshot: a complete upload has no partial key on disk and lists as complete', async () => {
+  const S = new Sender(231);
+  const { res, saved } = await uploadWith(S, {});
+  assert.equal('partial' in saved, false);
+  const entry = await listEntry(S, res.id);
+  assert.equal(entry.partial, false);
+  const ld = await call('snapshot:load', S, res.id);
+  assert.equal(ld && ld.ok, true);
+  assert.equal(ld.meta.partial, false);
+});
+
+test('snapshot: only the value true makes a snapshot partial', async () => {
+  const S = new Sender(232);
+  for (const v of ['true', 1, {}]) {
+    const { res, saved } = await uploadWith(S, { partial: v });
+    assert.equal('partial' in saved, false, String(v));
+    assert.equal((await listEntry(S, res.id)).partial, false);
+  }
+});
+
+test('snapshot: an old snapshot file without the field lists as complete', async () => {
+  const dir = path.join(USER_DATA, 'snapshots');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'snap-123.json'), JSON.stringify({
+    version: '1', id: 'snap-123', rootPath: '/o', savedAt: 1, tree: { size: 1, files: 1, folders: 0 },
+  }));
+  const entry = await listEntry(new Sender(233), 'snap-123');
+  assert.equal(entry.partial, false);
+});
+
+test('the scan and snapshot handlers are registered under their channel names', () => {
+  for (const ch of ['fs:scan', 'fs:scanChunk', 'fs:releaseScan', 'fs:cancelScan', 'snapshot:saveBegin', 'snapshot:saveChunk',
+    'snapshot:saveCommit', 'snapshot:list', 'snapshot:load']) {
+    assert.equal(typeof handlers.get(ch), 'function', ch);
+  }
 });

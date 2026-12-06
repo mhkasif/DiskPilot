@@ -26,6 +26,8 @@ export const el = {
   scanCurrentSize: $('scan-current-size'),
   scanProgressBar: $('scan-progress-bar'),
   scanEta        : $('scan-eta'),
+  scanNotice     : $('scan-notice'),
+  partialBanner  : $('partial-banner'),
   btnCancelScan  : $('btn-cancel-scan'),
   // virtual scroller
   treeScroll     : $('tree-scroll'),
