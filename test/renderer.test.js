@@ -290,7 +290,7 @@ test('scan: a chunk call that rejects after being superseded leaves the newer sc
   assert.equal(el.btnScan.disabled, true);
 });
 
-// ── P1: cancel keeps the result ──────────────────────────────────────────────
+// ── cancel keeps the result ──────────────────────────────────────────────────
 async function startPending() {
   reset();
   const first = deferred();
@@ -745,7 +745,7 @@ test('compare: after a compare the button reflects the selection', async () => {
   assert.equal(compare.disabled, false);
 });
 
-// ── P1: partial snapshots ────────────────────────────────────────────────────
+// ── partial snapshots ────────────────────────────────────────────────────────
 test('compareState: table', () => {
   const L = [{ id: 'a' }, { id: 'b' }, { id: 'c', partial: true }, { id: 'd', partial: true }, { id: 'e', partial: false }];
   const T = 'Partial scans cannot be compared';
@@ -1171,7 +1171,7 @@ test('cancel: an ok reply before 3 s leaves no stale "Still stopping" notice beh
   }
 });
 
-// ── P2: polled progress ──────────────────────────────────────────────────────
+// ── polled progress ──────────────────────────────────────────────────────────
 const fakeBar = () => {
   const toggles = [];
   el.scanProgressBar = { style: {}, classList: { toggle(n, f) { toggles.push([n, f]); } } };

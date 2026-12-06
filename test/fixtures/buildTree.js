@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Builds the live-scan fixture (see the P0 plan for the layout). Everything is removable until the
+// Builds the live-scan fixture (layout: the paths object below). Everything is removable until the
 // very last step (chmod 000 on omega/locked).
 function buildFixtureTree(rootDir) {
   if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory() || fs.readdirSync(rootDir).length !== 0) {

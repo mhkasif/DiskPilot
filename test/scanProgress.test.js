@@ -1,5 +1,5 @@
 'use strict';
-// P2: scan counters, count lifecycle, fs:scanSnapshot and the last-scan store (main side).
+// Scan counters, count lifecycle, fs:scanSnapshot and the last-scan store (main side).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
