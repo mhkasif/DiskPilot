@@ -259,7 +259,11 @@ function _render() {
 // Tiles of a running scan. Entries without a size yet (pending, or scanning with 0 bytes) all get
 // the same nominal area, shrunk together so that they never take more than a quarter of the map;
 // sized entries share the rest in proportion to their bytes. Finished entries without bytes are dropped.
+// A sized entry whose share would be smaller than LIVE_MIN_AREA is not drawn on its own: its bytes and
+// one entry go into the "more" tile (made when the snapshot has none), so the map never fills with slivers.
+// 256 = 16 x 16 px: after the 3 px gap a tile of that area in a normal aspect ratio is still a visible block.
 export const LIVE_MIN_W = 64, LIVE_MIN_H = 36;
+export const LIVE_MIN_AREA = 256;
 const LIVE_MORE_KEY = '\u0000more';
 
 export function liveLayout(children, width, height) {
@@ -281,8 +285,29 @@ export function liveLayout(children, width, height) {
   } else {
     unsizedArea = total / n;
   }
-  const items = recs
-    .map(r => ({ node: r, area: r.unsized ? unsizedArea : (r.child.bytes / sizedBytes) * sizedShare }))
+  const areaOf = r => r.unsized ? unsizedArea : (r.child.bytes / sizedBytes) * sizedShare;
+  let foldedBytes = 0, foldedCount = 0;
+  const kept = [];
+  for (const r of recs) {
+    if (!r.unsized && r.child.state !== 'more' && areaOf(r) < LIVE_MIN_AREA) {
+      foldedBytes += r.child.bytes;
+      foldedCount += 1;
+    } else {
+      kept.push(r);
+    }
+  }
+  if (foldedCount) {
+    const at = kept.findIndex(r => r.key === LIVE_MORE_KEY);
+    if (at >= 0) {
+      const c = kept[at].child;
+      kept[at] = { ...kept[at], child: { ...c, bytes: c.bytes + foldedBytes, count: (c.count || 0) + foldedCount } };
+    } else {
+      const c = children.find(ch => ch.state === 'more') || { name: '', state: 'more', bytes: 0, count: 0 };
+      kept.push({ key: LIVE_MORE_KEY, child: { ...c, bytes: c.bytes + foldedBytes, count: (c.count || 0) + foldedCount }, unsized: false });
+    }
+  }
+  const items = kept
+    .map(r => ({ node: r, area: areaOf(r) }))
     .sort((a, b) => b.area - a.area);
   const cells = [];
   _squarify(items, 0, 0, width, height, cells);
@@ -360,18 +385,27 @@ function _newLiveCell(key) {
   return { g, rect, nameEl: null, sizeEl: null, state: null };
 }
 
+// The drawn rectangle of a live tile: the cell minus a gap on each side. The gap shrinks for a small
+// cell so that it keeps at least 1 px in that direction (a cell under 1 px is drawn as it is, with no gap).
+const LIVE_GAP = 1.5;
+export function liveInset(x, y, w, h) {
+  const gx = Math.max(0, Math.min(LIVE_GAP, (w - 1) / 2));
+  const gy = Math.max(0, Math.min(LIVE_GAP, (h - 1) / 2));
+  return { x: x + gx, y: y + gy, w: w - gx * 2, h: h - gy * 2 };
+}
+
 function _updateLiveCell(rec, cell) {
   const { child, x, y, w, h } = cell;
-  const GAP = 1.5;
   if (rec.state !== child.state) {
     if (rec.state) rec.g.classList.remove(`tm-live-${rec.state}`);
     rec.g.classList.add(`tm-live-${child.state}`);
     rec.state = child.state;
   }
-  rec.rect.setAttribute('x',      x + GAP);
-  rec.rect.setAttribute('y',      y + GAP);
-  rec.rect.setAttribute('width',  Math.max(0, w - GAP * 2));
-  rec.rect.setAttribute('height', Math.max(0, h - GAP * 2));
+  const box = liveInset(x, y, w, h);
+  rec.rect.setAttribute('x',      box.x);
+  rec.rect.setAttribute('y',      box.y);
+  rec.rect.setAttribute('width',  box.w);
+  rec.rect.setAttribute('height', box.h);
   if (child.state === 'pending') rec.rect.setAttribute('fill', 'url(#tm-hatch)');
   else rec.rect.removeAttribute('fill');
 

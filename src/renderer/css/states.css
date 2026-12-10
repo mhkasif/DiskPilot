@@ -37,6 +37,7 @@
 .scan-header .progress-track { width: 100%; }
 .scan-header .scan-path { max-width: none; }
 .scan-header h2 { font-size: 13px; }
+.scan-header .btn-outline { align-self: flex-start; }
 
 /* Spinner */
 .scan-spinner {

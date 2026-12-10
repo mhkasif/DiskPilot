@@ -370,7 +370,8 @@ test('renderLive: labels follow the data on the same tile', () => {
     }
   };
   // Tile sizes at 800x600 measured with the real layout code: tick 3 gives a 50x600 (room for the name only),
-  // tick 4 gives a less than 1 px wide a.
+  // tick 4 gives an a of about 400 px2 that is less than 1 px wide (too small for any label, still above the
+  // fold limit); with 9e9 bytes next to it a would fold into the "more" tile.
   tm.renderLive(snap('/r', [kid('a', 'scanning', 5000), { name: '', state: 'more', bytes: 1000, count: 5 }]));
   const gA = cell('a'), gMore = cell(MORE);
   assert.ok(gA && gMore);
@@ -387,13 +388,16 @@ test('renderLive: labels follow the data on the same tile', () => {
   same(cell('a'), gA);
   assert.deepEqual(texts(gA), ['a']);
   centred();
-  tm.renderLive(snap('/r', [kid('a', 'scanning', 9000), kid('big', 'done', 9000000000)]));
+  tm.renderLive(snap('/r', [kid('a', 'scanning', 9000), kid('big', 'done', 10800000)]));
   same(cell('a'), gA);
   assert.deepEqual(texts(gA), []);
   centred();
+  tm.renderLive(snap('/r', [kid('a', 'scanning', 9000), kid('big', 'done', 9000000000)]));
+  assert.equal(cell('a'), undefined, 'a is folded into the more tile');
+  assert.ok(cell(MORE), 'the more tile carries it');
+  centred();
   tm.renderLive(snap('/r', [kid('a', 'scanning', 9500)]));
-  same(cell('a'), gA);
-  assert.deepEqual(texts(gA), ['a', '9500']);
+  assert.deepEqual(texts(cell('a')), ['a', '9500']);
   centred();
 });
 
