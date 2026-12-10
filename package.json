@@ -1,7 +1,7 @@
 {
   "name": "diskpilot",
   "productName": "DiskPilot",
-  "version": "2.1.5",
+  "version": "2.2.0",
   "description": "DiskPilot – Disk Space Analyzer (TreeSize clone)",
   "author": {
     "name": "mhkasif",
