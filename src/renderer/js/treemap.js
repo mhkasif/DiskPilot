@@ -261,6 +261,7 @@ function _render() {
 // sized entries share the rest in proportion to their bytes. Finished entries without bytes are dropped.
 // A sized entry whose share would be smaller than LIVE_MIN_AREA is not drawn on its own: its bytes and
 // one entry go into the "more" tile (made when the snapshot has none), so the map never fills with slivers.
+// The folder being read (state "scanning") is never folded: it stays as its own dashed tile.
 // 256 = 16 x 16 px: after the 3 px gap a tile of that area in a normal aspect ratio is still a visible block.
 export const LIVE_MIN_W = 64, LIVE_MIN_H = 36;
 export const LIVE_MIN_AREA = 256;
@@ -289,7 +290,7 @@ export function liveLayout(children, width, height) {
   let foldedBytes = 0, foldedCount = 0;
   const kept = [];
   for (const r of recs) {
-    if (!r.unsized && r.child.state !== 'more' && areaOf(r) < LIVE_MIN_AREA) {
+    if (!r.unsized && r.child.state !== 'more' && r.child.state !== 'scanning' && areaOf(r) < LIVE_MIN_AREA) {
       foldedBytes += r.child.bytes;
       foldedCount += 1;
     } else {

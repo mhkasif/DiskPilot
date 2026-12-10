@@ -155,7 +155,7 @@ test('scanNode without ctrl.live behaves as before', async () => {
   await assert.doesNotReject(scan(dir, ctrl));
 });
 
-// ---- Task 6: snapshot payload ----
+// ---- Snapshot payload ----
 const D = (name, dir) => ({ name, isDirectory: () => dir });
 const bytesOf = (v) => Buffer.byteLength(JSON.stringify(v));
 const realStartCount = countPass.startCount;

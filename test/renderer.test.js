@@ -934,7 +934,7 @@ test('cancel: an older scan finishing its load does not make Cancel work on the 
   assert.deepEqual(S.tree, sampleTree());
 });
 
-// ── code gate round 1 ────────────────────────────────────────────────────────
+// ── Cancel notice timing ────────────────────────────────────────────────────────
 test('cancel: a reply before 3 s leaves no stale "Still stopping" notice behind', async () => {
   const { first, p } = await startPending();
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -1198,7 +1198,7 @@ const snapOk = (poll, r, now) => {
 };
 const scanningNow = (id = 'P', ms = 0) => { S.scanning = true; S.scanId = id; S.scanStart = Date.now() - ms; S.stopping = false; };
 
-test('progress: applySnapshot does not touch bar, label or path while S.stopping (P1 rule)', () => {
+test('progress: applySnapshot does not touch bar, label or path while S.stopping', () => {
   reset(); fakeDt(); fakeBar();
   scanningNow();
   el.scanCurrentSize.textContent = 'keep'; el.scanCurrentPath.textContent = '/keep';
@@ -1616,9 +1616,9 @@ test('progress: applySnapshot sets the bar width to the unrounded percentage', (
 });
 
 test('progress: a new poll has exactly the documented initial state', () => {
-  const poll = scan.createPoll('P9');
+  const poll = scan.createPoll('poll9');
   assert.deepEqual({ ...poll, stop: typeof poll.stop },
-    { scanId: 'P9', lastSeq: 0, prev: null, stopped: false, timer: null, wake: null, stop: 'function' });
+    { scanId: 'poll9', lastSeq: 0, prev: null, stopped: false, timer: null, wake: null, stop: 'function' });
 });
 
 test('progress: a scan id is compared strictly, a numeric S.scanId is not the poll\'s string id (apply and loop)', async () => {

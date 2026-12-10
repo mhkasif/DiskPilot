@@ -239,7 +239,7 @@ test('fs:cancelScan: marks the running scan with reason user', async () => {
   await p;
 });
 
-// ── Task 3: fs:scan keeps a user-cancelled result ───────────────────────────
+// ── fs:scan keeps a user-cancelled result ───────────────────────────
 const { rebuildTree } = require('../src/main/treeTransfer');
 const { buildFixtureTree, cleanupFixtureTree } = require('./fixtures/buildTree');
 
@@ -339,7 +339,7 @@ test('fs:cancelScan: a second cancel for the same scan changes nothing', async (
   await call('fs:releaseScan', S, 'pf');
 });
 
-test('fs:scan: the P0 fixture scans without marks', async () => {
+test('fs:scan: the standard fixture scans without marks', async () => {
   const S = h.makeSender(27);
   const root = h.mkTmp('fx');
   buildFixtureTree(root);

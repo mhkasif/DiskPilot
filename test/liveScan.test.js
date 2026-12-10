@@ -81,7 +81,7 @@ function freshEls() {
   VIEW_BTNS.forEach((k, i) => { el[k].title = VIEW_TITLES[i]; });
 }
 
-// ── Task 7: the pure gate ─────────────────────────────────────────────────────
+// ── The pure gate ─────────────────────────────────────────────────────
 test('shouldGoLive: switches at 300 ms and not before', () => {
   assert.equal(liveView.shouldGoLive({ elapsedMs: 299, children: [1], live: false }), false);
   assert.equal(liveView.shouldGoLive({ elapsedMs: 300, children: [1], live: false }), true);
@@ -123,7 +123,7 @@ test('liveViewPath: snapshot live root wins, else the single-child rule on a fin
   assert.equal(lvp({ snapshotLiveRoot: undefined, tree: null, partial: false, rootPath: '/r' }), null);
 });
 
-// ── Task 8: live state, scan header, disabled view buttons ────────────────────
+// ── Live state, scan header, disabled view buttons ────────────────────
 const SOME_TREE = () => ({ name: 'r', path: '/r', isDir: true, size: 1, children: [] });
 
 test("showState('live'): scan header and chart area visible, scanning panel and tree hidden, view buttons disabled, no view_change event", () => {
@@ -191,7 +191,7 @@ test('setToolbarBusy: view buttons are disabled with the tooltip while busy and 
   S.tree = null;
 });
 
-// ── Task 9: live layout ───────────────────────────────────────────────────────
+// ── Live layout ───────────────────────────────────────────────────────
 const kid = (name, state, bytes = 0) => ({ name, bytes, state });
 const area = c => c.w * c.h;
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b}`);
@@ -264,7 +264,7 @@ test('liveLayout: the "more" entry is one sized tile, dropped when its bytes are
   assert.deepEqual(without.map(c => c.key), ['e']);
 });
 
-// ── Task 10: renderLive ───────────────────────────────────────────────────────
+// ── renderLive ───────────────────────────────────────────────────────
 const file = (p, size) => ({ name: p.split('/').pop(), path: p, isDir: false, size, allocated: size, files: 1, folders: 0, mtime: 1, ext: '', error: false, children: null });
 const dir = (p, children) => {
   const size = children.reduce((t, c) => t + c.size, 0);
@@ -371,7 +371,7 @@ test('renderLive: labels follow the data on the same tile', () => {
   };
   // Tile sizes at 800x600 measured with the real layout code: tick 3 gives a 50x600 (room for the name only),
   // tick 4 gives an a of about 400 px2 that is less than 1 px wide (too small for any label, still above the
-  // fold limit); with 9e9 bytes next to it a would fold into the "more" tile.
+  // fold limit); with 9e9 bytes next to it a stays as its own tile, because a scanning folder is never folded.
   tm.renderLive(snap('/r', [kid('a', 'scanning', 5000), { name: '', state: 'more', bytes: 1000, count: 5 }]));
   const gA = cell('a'), gMore = cell(MORE);
   assert.ok(gA && gMore);
@@ -393,8 +393,9 @@ test('renderLive: labels follow the data on the same tile', () => {
   assert.deepEqual(texts(gA), []);
   centred();
   tm.renderLive(snap('/r', [kid('a', 'scanning', 9000), kid('big', 'done', 9000000000)]));
-  assert.equal(cell('a'), undefined, 'a is folded into the more tile');
-  assert.ok(cell(MORE), 'the more tile carries it');
+  same(cell('a'), gA);
+  assert.deepEqual(texts(gA), [], 'a scanning tile is never folded, however small');
+  assert.equal(cell(MORE), undefined, 'nothing was folded into a more tile');
   centred();
   tm.renderLive(snap('/r', [kid('a', 'scanning', 9500)]));
   assert.deepEqual(texts(cell('a')), ['a', '9500']);
@@ -693,7 +694,7 @@ test('treemap full view: the live guard does not hide a real render', () => {
   S.tree = null;
 });
 
-// ── Task 11: snapshot intake ──────────────────────────────────────────────────
+// ── Snapshot intake ──────────────────────────────────────────────────
 let _seq = 0;
 const live = (children, over = {}) => ({ seq: ++_seq, items: 1, bytes: 1, currentPath: '/r/a', count: { state: 'running', items: 0 }, estimate: null, done: false, liveRoot: '/r', children, ...over });
 
@@ -858,7 +859,7 @@ test('triggerScan: a new scan clears the previous live tree and the live switch 
   assert.ok(tileOf('a'), 'with a tile for the child');
 });
 
-// ── Task 12: handover and landing view ────────────────────────────────────────
+// ── Handover and landing view ────────────────────────────────────────
 const fed = [];
 let lastId = null;
 // A snapshot through the real acceptance checks; what the user could see afterwards is recorded.

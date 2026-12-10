@@ -47,7 +47,7 @@ async function pullAll(hh, sender, res) {
 }
 const isRoot = process.getuid && process.getuid() === 0;
 
-// ---- Task 5: counters ----
+// ---- Counters ----
 
 test('counters: items equals the node count and bytes equals the root size', async () => {
   const dir = fixture();
@@ -120,7 +120,7 @@ test('parity: countItemsSync equals the scan node count on the fixture and on cy
   await call('fs:releaseScan', A, 'par-2');
 });
 
-// ---- Task 6: count lifecycle ----
+// ---- Count lifecycle ----
 const countPass = require('../src/main/countPass.js');
 const realStartCount = countPass.startCount;
 let starts = [];
@@ -321,7 +321,7 @@ test('count lifecycle: a count worker whose terminate never settles does not hol
   assert.equal(countPass.activeCount(), 0);
 });
 
-// ---- Task 7: fs:scanSnapshot ----
+// ---- fs:scanSnapshot ----
 // A throw inside the handler must fail by assertion, not by an uncaught TypeError.
 const snapSync = (S, id, seq) => {
   const handler = h.handlers.get('fs:scanSnapshot');
@@ -518,7 +518,7 @@ test('snapshot: a never-scanned folder has estimate null after resolution', asyn
   await p;
 });
 
-// ---- Task 8: last-scan store ----
+// ---- Last-scan store ----
 const STORE = () => path.join(h.userData, 'lastScans.json');
 function stored(dir) {
   let all = {};

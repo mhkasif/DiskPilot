@@ -177,6 +177,34 @@ test('liveLayout: a "more" entry itself is never folded, however small', () => {
   assert.ok(area(byKey(cells, MORE)) < tm.LIVE_MIN_AREA);
 });
 
+test('liveLayout: a scanning folder is never folded, however small its share', () => {
+  const kids = [kid('big', 'done', 1e9), kid('reading', 'scanning', 5)];
+  const cells = tm.liveLayout(kids, 800, 600);
+  const r = byKey(cells, 'reading');
+  assert.ok(r, 'the folder being read keeps its own tile');
+  assert.equal(r.child.state, 'scanning');
+  assert.ok(area(r) < tm.LIVE_MIN_AREA, `area ${area(r)} is below the minimum`);
+  assert.equal(byKey(cells, MORE), undefined, 'nothing was folded');
+});
+
+test('liveLayout: a finished entry of the same size does fold (control for the scanning rule)', () => {
+  const kids = [kid('big', 'done', 1e9), kid('quiet', 'done', 5)];
+  const cells = tm.liveLayout(kids, 800, 600);
+  assert.equal(byKey(cells, 'quiet'), undefined);
+  assert.equal(byKey(cells, MORE).child.bytes, 5);
+  assert.equal(byKey(cells, MORE).child.count, 1);
+});
+
+test('liveLayout: a small scanning tile beside folded finished ones keeps its state while they fold', () => {
+  const kids = [kid('big', 'done', 1e9), kid('reading', 'scanning', 5), kid('a', 'done', 5), kid('b', 'done', 7)];
+  const cells = tm.liveLayout(kids, 800, 600);
+  assert.equal(byKey(cells, 'reading').child.state, 'scanning');
+  assert.equal(byKey(cells, 'a'), undefined);
+  assert.equal(byKey(cells, 'b'), undefined);
+  assert.equal(byKey(cells, MORE).child.count, 2);
+  assert.equal(byKey(cells, MORE).child.bytes, 12);
+});
+
 // Output of the function before the fold was added (version 8eae6c7), same fixture.
 const EXPECTED_OLD = [["a","a",3000,null,false,0,0,505.736,600],["b","b",1000,null,false,505.736,0,294.264,343.73],["c","c",500,null,false,505.736,343.73,197.345,256.27],["\u0000more","",200,4,false,703.081,343.73,96.919,208.725],["p1","p1",0,null,true,703.081,552.455,48.459,47.545],["p2","p2",0,null,true,751.541,552.455,48.459,47.545]];
 
