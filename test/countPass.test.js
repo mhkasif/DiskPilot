@@ -414,7 +414,7 @@ test('startCount: a worker file that does not exist yields failed (broken packag
   assert.equal(u[0].state, 'failed');
 });
 
-// ---- fix round 1 pins ----
+// ---- more cases ----
 const KNOWN_TYPES = ['isDirectory', 'isFile', 'isSymbolicLink', 'isBlockDevice', 'isCharacterDevice', 'isFIFO', 'isSocket'];
 function typedDirent(name, kind) {
   const d = { name };
@@ -467,7 +467,7 @@ test('count: without a now option the real clock (Date.now) drives the progress 
   assert.equal(seen[seen.length - 1], total);
 });
 
-// ---- fix round 4 pins ----
+// ---- more cases ----
 
 test('startCount: falsy Worker and workerFile options fall back to the real worker and the real worker file', async () => {
   const dir = mkTmp('r4cp');
@@ -488,7 +488,7 @@ test('countItems: a falsy fs or now option falls back to the real fs and the rea
   assert.equal(countItems(dir, { now: 0 }), 3);
 });
 
-// ---- fix round 5 pins ----
+// ---- more cases ----
 
 test('startCount: a falsy worker message of any kind (0, empty string, false, NaN) is ignored, a message object is not', () => {
   const { Fake, made } = makeFake();

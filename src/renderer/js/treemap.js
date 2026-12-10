@@ -260,8 +260,10 @@ function _render() {
 // the same nominal area, shrunk together so that they never take more than a quarter of the map;
 // sized entries share the rest in proportion to their bytes. Finished entries without bytes are dropped.
 // A sized entry whose share would be smaller than LIVE_MIN_AREA is not drawn on its own: its bytes and
-// one entry go into the "more" tile (made when the snapshot has none), so the map never fills with slivers.
-// The folder being read (state "scanning") is never folded: it stays as its own dashed tile.
+// one entry go into the "more" tile (made when the snapshot has none). Not folded, and so possibly thin:
+// the "more" tile, the waiting folders (nominal area, shrunk when there are very many) and the folder
+// being read. The folder being read (state "scanning") is never folded; when its share is smaller than the
+// nominal area of a waiting folder it is drawn with that area, and the other sized entries share the rest.
 // 256 = 16 x 16 px: after the 3 px gap a tile of that area in a normal aspect ratio is still a visible block.
 export const LIVE_MIN_W = 64, LIVE_MIN_H = 36;
 export const LIVE_MIN_AREA = 256;
@@ -286,7 +288,15 @@ export function liveLayout(children, width, height) {
   } else {
     unsizedArea = total / n;
   }
-  const areaOf = r => r.unsized ? unsizedArea : (r.child.bytes / sizedBytes) * sizedShare;
+  // The folder being read is never drawn smaller than a waiting folder: when its share is below the nominal
+  // area it gets that area instead, and the other sized entries share what is left (the total stays the same).
+  let raised = sized.filter(r => r.child.state === 'scanning' && (r.child.bytes / sizedBytes) * sizedShare < unsizedArea);
+  let restBytes = sizedBytes - raised.reduce((t, r) => t + r.child.bytes, 0);
+  let restShare = sizedShare - raised.length * unsizedArea;
+  // All sized entries raised means every share was below the nominal area, so restShare is below 0 then:
+  // restShare > 0 alone also covers restBytes === 0.
+  if (!(restShare > 0)) { raised = []; restBytes = sizedBytes; restShare = sizedShare; }
+  const areaOf = r => (r.unsized || raised.includes(r)) ? unsizedArea : (r.child.bytes / restBytes) * restShare;
   let foldedBytes = 0, foldedCount = 0;
   const kept = [];
   for (const r of recs) {

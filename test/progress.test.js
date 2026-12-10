@@ -175,7 +175,7 @@ test('progressView: a numeric string or an infinite elapsed time is not an elaps
   }
 });
 
-// ---- fix round 1 pins ----
+// ---- more cases ----
 
 test('progressView: the labels show the floor of the percentage, never a rounded-up value', () => {
   for (const [pct, want] of [[98.9, 98], [12.5, 12], [12.6, 12]]) {
@@ -222,7 +222,7 @@ test('progressView: a missing or null count with an estimate is activity and doe
   }
 });
 
-// ---- fix round 3 pins ----
+// ---- more cases ----
 
 test('progressView: a last-scan estimate of exactly one item is a usable reference', () => {
   const one = { kind: 'last', items: 1, bytes: 5, date: 1700000000000 };
@@ -241,7 +241,7 @@ test('progressView: called with no argument it returns the activity view instead
   assert.deepEqual(r, { mode: 'activity', pct: null, label: '0 found · 0 files' });
 });
 
-// ---- fix round 4 pins ----
+// ---- more cases ----
 
 test('progressView: a volume estimate of exactly one byte is a usable reference', () => {
   const one = { kind: 'volume', bytes: 1 };

@@ -268,7 +268,7 @@ test('an upload is not reachable from another window', async () => {
   assert.equal((await call('snapshot:saveCommit', A, b.uploadId)).ok, true);
 });
 
-// ── round 3 ──────────────────────────────────────────────────────────────────
+// ── a sender that is destroyed during a scan ──────────────────────────────────────────────────────────────────
 // Like a real WebContents after destroy: reading `id` throws.
 class DyingSender extends Sender {
   constructor(id) { super(id); this._dead = false; }
@@ -477,7 +477,7 @@ test('the incomplete-upload failure frees the entry', async () => {
   assert.equal(c.error, 'Unknown upload');
 });
 
-// ── round 4: redesign pins ───────────────────────────────────────────────────
+// ── a superseded scan stops walking ───────────────────────────────────────────────────
 function deepFixture() {
   const dir = mkTmp('deep');
   for (const n of ['x', 'y', 'z']) fs.mkdirSync(path.join(dir, n, 'sub'), { recursive: true });

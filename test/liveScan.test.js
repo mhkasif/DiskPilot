@@ -316,6 +316,32 @@ test('renderLive: the size line goes through fmt', () => {
   } finally { globalThis.__fmt = undefined; }
 });
 
+test('renderLive: finished tiles that fold between two ticks leave the DOM and a "more" tile with their count appears', () => {
+  liveSetup();
+  const smalls = Array.from({ length: 300 }, (_, i) => kid('s' + String(i).padStart(3, '0'), 'done', 1e6));
+  // Tick 1: every tile has a share well above the minimum area, so each keeps its own group.
+  tm.renderLive(snap('/r', [kid('a', 'done', 1e6), ...smalls]));
+  assert.equal(tiles().length, 301);
+  assert.ok(cell('s000') && cell('s299'), 'control: the small tiles are drawn on their own');
+  assert.equal(cell(MORE), undefined, 'control: no more tile yet');
+  const gA = cell('a');
+  // Tick 2: the first entry grew, so each small share drops below the minimum area and they fold.
+  tm.renderLive(snap('/r', [kid('a', 'done', 1.7e9), ...smalls]));
+  assert.equal(tiles().length, 2);
+  for (const k of ['s000', 's050', 's299']) assert.equal(cell(k), undefined, `${k} left the DOM`);
+  same(cell('a'), gA);
+  const m = cell(MORE);
+  assert.ok(m, 'a more tile appeared');
+  assert.ok(m.classes.has('tm-live-more'));
+  assert.deepEqual(texts(m).filter(t => /more/.test(t)), ['300 more']);
+  assert.equal(walk(svg(), n => n.dataset && n.dataset.key && n.dataset.key.startsWith('s')).length, 0, 'no group of a folded name is left');
+  // Tick 3: the share grows back, the groups come back as new nodes and the more tile leaves.
+  tm.renderLive(snap('/r', [kid('a', 'done', 1e6), ...smalls]));
+  assert.equal(tiles().length, 301);
+  assert.equal(cell(MORE), undefined);
+  assert.ok(cell('s000'));
+});
+
 test('renderLive: a pending entry never shows a byte value even when the snapshot carries one', () => {
   liveSetup();
   // Alone it fills the whole 800x600 area, which is room enough for a size line: only its state keeps it away.

@@ -169,7 +169,7 @@ test('delete: the incomplete count is only computed for a partial tree', async (
   S.tree = null; S.selectedSet = new Set(); S.partial = false;
 });
 
-// ---- fix round 5 pins: the scan view's ids and its indeterminate bar rule ----
+// ---- the scan view's ids and its indeterminate bar rule ----
 const readSrc = (f) => require('node:fs').readFileSync(path.join(ROOT, f), 'utf8');
 
 test('scan view: elements.js asks the document for the four scan ids and each one exists in index.html', async () => {

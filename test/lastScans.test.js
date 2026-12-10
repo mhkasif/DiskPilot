@@ -334,7 +334,7 @@ test('lastScans: a file with more than the cap is trimmed on load, before any pu
   for (const k of ['/k6', '/k7', '/k8']) assert.ok(s.get(k), k);
 });
 
-// ---- fix round 1 pins ----
+// ---- more cases ----
 
 // A stub fs for the trust-boundary read: no real file is touched.
 function stubReadFs(stat) {
@@ -410,7 +410,7 @@ test('lastScans: an EEXIST on the temp file removes nothing; a failure after the
   assert.equal(made.length, 1);
 });
 
-test('lastScans: known-open: a store that fails to load is replaced by the next put, and two instances overwrite each other', () => {
+test('lastScans: a store that fails to load is replaced by the next put, and two instances overwrite each other', () => {
   const MAX = 4 * 1024 * 1024;
   const body = JSON.stringify({ [path.resolve('/old')]: E(1) });
   const f = fileIn(mkTmp());
@@ -439,7 +439,7 @@ test('lastScans: a numeric-looking string, an overflowing number or null is not 
   for (const k of ['/s1', '/s2', '/s3', '/i1', '/i2', '/i3', '/d1', '/d2', '/d3']) assert.equal(s.get(k), null, k);
 });
 
-// ---- fix round 3 pins ----
+// ---- more cases ----
 
 test('lastScans: the store is read through the descriptor that openSync returned, never through the path', () => {
   const seen = { read: [], fstat: [] };
@@ -498,7 +498,7 @@ test('lastScans: a put creates a missing store directory (first run, before user
   assert.deepEqual(createLastScans(f).get('/a'), E(1));
 });
 
-// ---- fix round 4 pins ----
+// ---- more cases ----
 
 test('lastScans: max 0 is a store that keeps nothing (put succeeds, nothing is retrievable or on disk)', () => {
   const f = fileIn(mkTmp());
@@ -550,7 +550,7 @@ test('lastScans: a falsy fs option falls back to the real fs', () => {
   assert.ok(fs.existsSync(f));
 });
 
-// ---- fix round 5 pins ----
+// ---- more cases ----
 
 // Loads a fresh copy of lastScans.js whose own `require('fs')` sees a constants table without the given names.
 function loadWithoutConstants(names) {

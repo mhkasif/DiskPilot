@@ -62,7 +62,7 @@ function startCount(rootPath, onUpdate, opts) {
       if (stopped) return;
       stopped = true;
       live.delete(worker);
-      // Known residual: a worker stuck in a synchronous syscall (hung mount) cannot be terminated and
+      // Accepted limit: a worker stuck in a synchronous syscall (hung mount) cannot be terminated and
       // keeps running although activeCount() no longer lists it; the main scan hangs on the same mount
       // and the UI falls back to the estimate. No extra mechanism by design.
       try { Promise.resolve(worker.terminate()).catch(() => {}); } catch (_) {}

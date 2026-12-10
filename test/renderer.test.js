@@ -857,7 +857,7 @@ test('compare: after a compare the button stays disabled when the selection beca
   assert.equal(r.compare.disabled, true);
 });
 
-// ── cancel flow: pins found by the mutation sweep ────────────────────────────
+// ── cancel flow: more pins ────────────────────────────
 test('scan.js: the designed Stopping copy and delay', () => {
   assert.equal(scan.STOPPING_TEXT, 'Stopping…');
   assert.equal(scan.STOP_SLOW_TEXT, 'Still stopping — one folder takes long to list');
@@ -1522,7 +1522,7 @@ test('progress: the bar holds its percentage between snapshots (the previous vie
   assert.equal(poll.prev.pct, 60);
 });
 
-// ---- fix round 3 pins ----
+// ---- more cases ----
 
 test('scan: when the result arrives, the bar is 100 % and not indeterminate, with no snapshot before it and with a last snapshot that had no percentage', async () => {
   for (const withSnapshot of [false, true]) {
@@ -1601,7 +1601,7 @@ test('progress: every snapshot request carries the poll\'s own scanId and a risi
   S.scanning = false;
 });
 
-// ---- fix round 4 pins ----
+// ---- more cases ----
 
 test('progress: applySnapshot sets the bar width to the unrounded percentage', () => {
   reset(); fakeDt(); fakeBar();
@@ -1647,7 +1647,7 @@ test('progress: a reply flagged stale ends the loop even when its done flag is f
   S.scanning = false;
 });
 
-// ---- fix round 5 pins ----
+// ---- more cases ----
 
 test('scan: triggerScan starts the clock at the call (stale start value replaced) and a poll at 4999 ms still shows activity', async () => {
   reset();

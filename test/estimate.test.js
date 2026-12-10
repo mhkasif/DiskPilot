@@ -150,7 +150,7 @@ test('estimate: a non-finite used size gives null, not a volume estimate', async
   assert.deepEqual(await resolveEstimate('/', store(), { statfs: async () => ({ blocks: 100, bfree: 40, bsize: 4096 }), lstat }), { kind: 'volume', bytes: 60 * 4096 });
 });
 
-// ---- fix round 4 pins ----
+// ---- more cases ----
 
 test('estimate: with no deps the default statfs bytes match the real used bytes of the same root within 1 %', { skip: process.platform === 'win32' }, async () => {
   const fs = require('node:fs');

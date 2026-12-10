@@ -303,7 +303,7 @@ test('count lifecycle: real worker threads are gone after every exit path', asyn
   await p3;
 });
 
-test('count lifecycle: a count worker whose terminate never settles does not hold the scan reply (known residual)', async () => {
+test('count lifecycle: a count worker whose terminate never settles does not hold the scan reply', async () => {
   const { EventEmitter } = require('node:events');
   const made = [];
   class HangFake extends EventEmitter {
@@ -693,7 +693,7 @@ test('snapshot: a second scan of the same folder carries a last-scan estimate', 
   await p;
 });
 
-// ---- fix round 3 pins ----
+// ---- more cases ----
 
 test('snapshot: a numeric scanId that equals the running scan\'s numeric id is stale, while the scan runs and after it ended', async () => {
   installCountSpy();
@@ -706,7 +706,7 @@ test('snapshot: a numeric scanId that equals the running scan\'s numeric id is s
   assert.deepEqual(await snap(S, 4242, 5), { seq: 5, stale: true });
 });
 
-// ---- fix round 4 pins ----
+// ---- more cases ----
 
 test('store: the stored size is the root size, not the allocated size, when the tree holds a symlink', async () => {
   installCountSpy();
@@ -787,7 +787,7 @@ test('cancel: a string form of a running numeric scan id does not cancel it, the
   await p;
 });
 
-// ---- fix round 5 pins ----
+// ---- more cases ----
 
 test('chunk and release: a numeric transfer id is compared strictly (string form refused, numeric form served)', async () => {
   installCountSpy();

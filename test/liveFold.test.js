@@ -183,7 +183,7 @@ test('liveLayout: a scanning folder is never folded, however small its share', (
   const r = byKey(cells, 'reading');
   assert.ok(r, 'the folder being read keeps its own tile');
   assert.equal(r.child.state, 'scanning');
-  assert.ok(area(r) < tm.LIVE_MIN_AREA, `area ${area(r)} is below the minimum`);
+  near(area(r), tm.LIVE_MIN_W * tm.LIVE_MIN_H, 1e-6, 'drawn with the nominal area of a waiting folder');
   assert.equal(byKey(cells, MORE), undefined, 'nothing was folded');
 });
 
@@ -203,6 +203,138 @@ test('liveLayout: a small scanning tile beside folded finished ones keeps its st
   assert.equal(byKey(cells, 'b'), undefined);
   assert.equal(byKey(cells, MORE).child.count, 2);
   assert.equal(byKey(cells, MORE).child.bytes, 12);
+});
+
+// ── the folder being read is drawn at least like a waiting folder ─────────────
+const NOMINAL = 64 * 36;
+const SIZES = [[1320, 536], [800, 600]];
+const minSide = c => Math.min(c.w, c.h);
+
+for (const [W, H] of SIZES) {
+  for (const bytes of [5, 1e6]) {
+    test(`liveLayout ${W}x${H}: a scanning folder of ${bytes} B beside a 9.8e9 B finished one is drawn with the nominal area`, () => {
+      const kids = [kid('big', 'done', 9.8e9), kid('reading', 'scanning', bytes)];
+      const cells = tm.liveLayout(kids, W, H);
+      const r = byKey(cells, 'reading');
+      assert.equal(r.child.state, 'scanning');
+      assert.equal(r.child.bytes, bytes, 'its bytes are kept for the label');
+      assert.ok(minSide(r) >= 3.8, `smaller side ${minSide(r)}`);
+      assert.ok(area(r) >= NOMINAL - 1e-6, `area ${area(r)}`);
+      assert.ok(Math.abs(area(r) - NOMINAL) < 1e-6, `area ${area(r)} is the nominal area`);
+      assert.equal(cells.length, 2);
+      assert.ok(Math.abs(sum(cells) - W * H) / (W * H) < 1e-9, 'total area is the container area');
+    });
+
+    test(`liveLayout ${W}x${H}: the same with 2000 small finished entries: they fold, the scanning cell keeps the nominal area (${bytes} B)`, () => {
+      const kids = [kid('big', 'done', 9.8e9), kid('reading', 'scanning', bytes), more(9000, 7)];
+      for (let i = 0; i < 2000; i++) kids.push(kid('f' + String(i).padStart(5, '0'), 'done', 4096));
+      const cells = tm.liveLayout(kids, W, H);
+      const r = byKey(cells, 'reading');
+      assert.ok(minSide(r) >= 3.8, `smaller side ${minSide(r)}`);
+      assert.ok(area(r) >= NOMINAL - 1e-6, `area ${area(r)}`);
+      const m = byKey(cells, MORE);
+      assert.equal(m.child.count, 7 + 2000);
+      assert.equal(m.child.bytes, 9000 + 2000 * 4096);
+      assert.equal(cells.length, 3);
+      assert.ok(Math.abs(sum(cells) - W * H) / (W * H) < 1e-9, 'total area is the container area');
+      const bytesIn = kids.reduce((t, c) => t + c.bytes, 0);
+      assert.equal(cells.reduce((t, c) => t + c.child.bytes, 0), bytesIn, 'bytes are conserved');
+    });
+  }
+
+  test(`liveLayout ${W}x${H}: a scanning folder with a large share keeps its proportional area (control)`, () => {
+    const kids = [kid('big', 'done', 5e9), kid('reading', 'scanning', 5e9)];
+    const cells = tm.liveLayout(kids, W, H);
+    near(area(byKey(cells, 'reading')), W * H / 2, 1e-6);
+    near(area(byKey(cells, 'big')), W * H / 2, 1e-6);
+  });
+}
+
+test('liveLayout: a finished entry of a size where a scanning one is raised is still folded, not raised', () => {
+  const cells = tm.liveLayout([kid('big', 'done', 9.8e9), kid('quiet', 'done', 1e6)], 1320, 536);
+  assert.equal(byKey(cells, 'quiet'), undefined);
+  assert.equal(byKey(cells, MORE).child.count, 1);
+});
+
+test('liveLayout: the raised area is the nominal area capped like that of the waiting folders', () => {
+  const kids = [kid('big', 'done', 1e9), kid('reading', 'scanning', 5)];
+  for (let i = 0; i < 5000; i++) kids.push(kid('p' + i, 'pending'));
+  const cells = tm.liveLayout(kids, 800, 600);
+  const cap = 0.25 * 800 * 600 / 5000;
+  near(area(byKey(cells, 'p0')), cap, 1e-9);
+  assert.ok(byKey(cells, 'reading'), 'the folder being read is not folded although its area is below the minimum');
+  assert.equal(byKey(cells, 'reading').child.state, 'scanning');
+  near(area(byKey(cells, 'reading')), cap, 1e-9);
+  assert.ok(cap < tm.LIVE_MIN_AREA, 'control: the capped area is below the fold minimum');
+  assert.ok(Math.abs(sum(cells) - 800 * 600) / (800 * 600) < 1e-9);
+});
+
+test('liveLayout: a waiting folder and a raised scanning folder have the same area', () => {
+  const cells = tm.liveLayout([kid('big', 'done', 9.8e9), kid('reading', 'scanning', 5), kid('wait', 'pending')], 1320, 536);
+  near(area(byKey(cells, 'wait')), NOMINAL, 1e-6);
+  near(area(byKey(cells, 'reading')), NOMINAL, 1e-6);
+  assert.ok(Math.abs(sum(cells) - 1320 * 536) / (1320 * 536) < 1e-9);
+});
+
+test('liveLayout: only scanning entries that are too small are raised, the others share the rest in proportion', () => {
+  // two scanning folders, one tiny and one with a share well above the nominal area, beside a finished one
+  const cells = tm.liveLayout([kid('big', 'done', 6e9), kid('tiny', 'scanning', 5), kid('mid', 'scanning', 2e9)], 1000, 800);
+  near(area(byKey(cells, 'tiny')), NOMINAL, 1e-6);
+  const rest = 1000 * 800 - NOMINAL;
+  near(area(byKey(cells, 'big')), rest * 6 / 8, 1e-3);
+  near(area(byKey(cells, 'mid')), rest * 2 / 8, 1e-3);
+});
+
+// A scanning folder whose proportional share is `share` px2 beside one finished entry in a 1000 x 800 container.
+const withShare = (share) => {
+  const total = 1000 * 800, big = 1e9;
+  return tm.liveLayout([kid('big', 'done', big), kid('reading', 'scanning', share * big / (total - share))], 1000, 800);
+};
+
+for (const [share, want] of [[2000, NOMINAL], [2303.5, NOMINAL], [2304.5, 2304.5], [2700, 2700]]) {
+  test(`liveLayout: a scanning share of ${share} px2 is drawn with ${want} px2`, () => {
+    const cells = withShare(share);
+    near(area(byKey(cells, 'reading')), want, 1e-3);
+    assert.ok(Math.abs(sum(cells) - 800000) / 800000 < 1e-9, 'total area is the container area');
+  });
+}
+
+test('liveLayout: two small scanning folders are both raised and the rest shares what is left', () => {
+  const cells = tm.liveLayout([kid('big', 'done', 1e9), kid('r1', 'scanning', 5), kid('r2', 'scanning', 9)], 1000, 800);
+  near(area(byKey(cells, 'r1')), NOMINAL, 1e-6);
+  near(area(byKey(cells, 'r2')), NOMINAL, 1e-6);
+  near(area(byKey(cells, 'big')), 800000 - 2 * NOMINAL, 1e-6);
+  assert.ok(Math.abs(sum(cells) - 800000) / 800000 < 1e-9);
+});
+
+test('liveLayout: when raising would take more than the container holds, nothing is raised', () => {
+  // 40 x 40 = 1600 px2 is smaller than the nominal area: a lone small scanning folder fills it
+  const alone = tm.liveLayout([kid('reading', 'scanning', 5)], 40, 40);
+  assert.equal(alone.length, 1);
+  near(area(alone[0]), 1600, 1e-6);
+  // two small scanning folders only: each keeps its proportional half, finite
+  const pair = tm.liveLayout([kid('r1', 'scanning', 5), kid('r2', 'scanning', 5)], 40, 40);
+  assert.equal(pair.length, 2);
+  for (const c of pair) near(area(c), 800, 1e-6);
+  // with a finished neighbour the proportional shares stay, no negative area, the folder being read is not folded
+  const two = tm.liveLayout([kid('big', 'done', 1e9), kid('reading', 'scanning', 1e6)], 40, 40);
+  assert.ok(byKey(two, 'reading'), 'the folder being read keeps its tile');
+  for (const c of two) assert.ok(c.w >= 0 && c.h >= 0, `${c.key} ${c.w} x ${c.h}`);
+  near(sum(two), 1600, 1e-6);
+  near(area(byKey(two, 'reading')) / area(byKey(two, 'big')), 1e-3, 1e-9);
+  // exactly the container area is left to the raised folder: still nothing is raised
+  const exact = tm.liveLayout([kid('big', 'done', 1e9), kid('reading', 'scanning', 5)], 48, 48);
+  assert.ok(byKey(exact, 'big'), 'the big tile is kept');
+  assert.ok(byKey(exact, 'reading'), 'the folder being read keeps its tile although its area is under 1 px2');
+  assert.ok(area(byKey(exact, 'reading')) < 1);
+  assert.ok(area(byKey(exact, 'big')) > 2300, `big area ${area(byKey(exact, 'big'))}`);
+  near(sum(exact), 2304, 1e-6);
+});
+
+test('liveLayout: a scanning folder that is the only sized entry fills the container, nothing to share', () => {
+  const cells = tm.liveLayout([kid('reading', 'scanning', 5)], 800, 600);
+  assert.equal(cells.length, 1);
+  near(area(cells[0]), 800 * 600, 1e-6);
 });
 
 // Output of the function before the fold was added (version 8eae6c7), same fixture.
