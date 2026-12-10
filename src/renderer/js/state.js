@@ -1,6 +1,7 @@
 // ── App state ─────────────────────────────────────────────────────────────────
 export const S = {
   tree       : null,
+  liveTree   : null,    // last accepted live snapshot of a running scan (null otherwise)
   rows       : [],      // flat array of {node, depth} for every visible row
   expanded   : new Set(),
   selected   : null,    // primary / last-clicked path
@@ -11,6 +12,8 @@ export const S = {
   unitMode   : 'auto',
   scanning   : false,
   scanId     : null,
+  partial    : false,   // the shown tree is a user-cancelled partial result
+  stopping   : false,   // Cancel pressed, waiting for the main process to stop
   scanStart  : 0,
   rootPath   : null,
   viewPath   : null,    // folder shown by the chart views (path string, resolved against tree each render)

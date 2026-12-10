@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { el } from './elements.js';
 import { fmt } from './format.js';
+import { isIncomplete, markLabel } from './partial.js';
 import { resolveChain, setViewPath, buildBreadcrumb, chartContextMenu } from './chartNav.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -11,6 +12,11 @@ let _zoom      = { scale: 1, tx: 0, ty: 0 };
 let _isPanning = false;
 let _panStart  = { x: 0, y: 0, tx: 0, ty: 0 };
 let _zoomBtn   = null;  // lazily created reset button
+
+// ── Live view state (a running scan) ──────────────────────────────────────────
+let _liveSvg   = null;          // the one svg of the live view, kept across ticks
+const _liveCells = new Map();   // entry name (or the 'more' key) -> { g, rect, nameEl, sizeEl, state }
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 12;
@@ -30,6 +36,12 @@ export function setupTreemap() {
 // Called when the treemap is (re)entered: zoom starts fresh, the folder comes from S.viewPath.
 export function initTreemap() {
   _resetZoom(false);
+}
+
+// Drops the live view's references. The next renderLive starts from an empty container.
+export function resetLive() {
+  _liveSvg = null;
+  _liveCells.clear();
 }
 
 export function renderTreemap() {
@@ -124,19 +136,26 @@ function _buildBreadcrumb() {
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
-function _render() {
-  const container = el.treemapContainer;
-  container.innerHTML = '';
-  const chain = resolveChain();
-  _root = chain.length ? chain[chain.length - 1] : null;
-
-  // Re-create zoom reset button (cleared by innerHTML above)
+// The zoom reset button; created again whenever the container was cleared.
+function _mountZoomBtn(container) {
   _zoomBtn = document.createElement('button');
   _zoomBtn.className = 'tm-zoom-reset';
   _zoomBtn.title     = 'Reset zoom  (or double-click map)';
   _zoomBtn.addEventListener('click', () => _resetZoom());
   container.appendChild(_zoomBtn);
   _updateZoomBtn();
+}
+
+function _render() {
+  // No final tree: only a running scan draws, through the keyed live update.
+  if (!S.tree) { if (S.scanning && S.liveTree) renderLive(S.liveTree); return; }
+  const container = el.treemapContainer;
+  container.innerHTML = '';
+  resetLive();   // the container no longer holds the live svg
+  const chain = resolveChain();
+  _root = chain.length ? chain[chain.length - 1] : null;
+
+  _mountZoomBtn(container);   // re-create the zoom reset button (cleared by innerHTML above)
 
   const { width, height } = container.getBoundingClientRect();
   if (!_root || width < 4 || height < 4) return;
@@ -184,6 +203,7 @@ function _render() {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.classList.add('tm-cell', `tm-t${tier}`);
     if (!node.isDir) g.classList.add('is-file');
+    if (isIncomplete(node)) g.classList.add('is-incomplete');
 
     const GAP  = 1.5;
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -204,7 +224,7 @@ function _render() {
       nameEl.classList.add('tm-name');
       nameEl.setAttribute('x', cx);
       nameEl.setAttribute('y', showSize ? cy - 9 : cy);
-      nameEl.textContent = _truncate(node.name, w, 12.5);
+      nameEl.textContent = _truncate(markLabel(node.name, node), w, 12.5);
       g.appendChild(nameEl);
     }
     if (showSize) {
@@ -233,6 +253,208 @@ function _render() {
   }
 
   container.appendChild(svg);
+}
+
+// ── Live layout (pure) ────────────────────────────────────────────────────────
+// Tiles of a running scan. Entries without a size yet (pending, or scanning with 0 bytes) all get
+// the same nominal area, shrunk together so that they never take more than a quarter of the map;
+// sized entries share the rest in proportion to their bytes. Finished entries without bytes are dropped.
+// A sized entry whose share would be smaller than LIVE_MIN_AREA is not drawn on its own: its bytes and
+// one entry go into the "more" tile (made when the snapshot has none). Not folded, and so possibly thin:
+// the "more" tile, the waiting folders (nominal area, shrunk when there are very many) and the folder
+// being read. The folder being read (state "scanning") is never folded; when its share is smaller than the
+// nominal area of a waiting folder it is drawn with that area, and the other sized entries share the rest.
+// 256 = 16 x 16 px: after the 3 px gap a tile of that area in a normal aspect ratio is still a visible block.
+export const LIVE_MIN_W = 64, LIVE_MIN_H = 36;
+export const LIVE_MIN_AREA = 256;
+const LIVE_MORE_KEY = '\u0000more';
+
+export function liveLayout(children, width, height) {
+  const recs = [];
+  for (const child of children) {
+    const unsized = child.state === 'pending' || (child.state === 'scanning' && child.bytes === 0);
+    if (!unsized && !(child.bytes > 0)) continue;
+    recs.push({ key: child.state === 'more' ? LIVE_MORE_KEY : child.name, child, unsized });
+  }
+  if (!recs.length) return [];
+  const total   = width * height;
+  const n       = recs.filter(r => r.unsized).length;
+  const sized   = recs.filter(r => !r.unsized);
+  const sizedBytes = sized.reduce((t, r) => t + r.child.bytes, 0);
+  let unsizedArea = 0, sizedShare = 0;
+  if (sized.length) {
+    unsizedArea = Math.min(LIVE_MIN_W * LIVE_MIN_H, 0.25 * total / n);
+    sizedShare  = total - n * unsizedArea;
+  } else {
+    unsizedArea = total / n;
+  }
+  // The folder being read is never drawn smaller than a waiting folder: when its share is below the nominal
+  // area it gets that area instead, and the other sized entries share what is left (the total stays the same).
+  let raised = sized.filter(r => r.child.state === 'scanning' && (r.child.bytes / sizedBytes) * sizedShare < unsizedArea);
+  let restBytes = sizedBytes - raised.reduce((t, r) => t + r.child.bytes, 0);
+  let restShare = sizedShare - raised.length * unsizedArea;
+  // All sized entries raised means every share was below the nominal area, so restShare is below 0 then:
+  // restShare > 0 alone also covers restBytes === 0.
+  if (!(restShare > 0)) { raised = []; restBytes = sizedBytes; restShare = sizedShare; }
+  const areaOf = r => (r.unsized || raised.includes(r)) ? unsizedArea : (r.child.bytes / restBytes) * restShare;
+  let foldedBytes = 0, foldedCount = 0;
+  const kept = [];
+  for (const r of recs) {
+    if (!r.unsized && r.child.state !== 'more' && r.child.state !== 'scanning' && areaOf(r) < LIVE_MIN_AREA) {
+      foldedBytes += r.child.bytes;
+      foldedCount += 1;
+    } else {
+      kept.push(r);
+    }
+  }
+  if (foldedCount) {
+    const at = kept.findIndex(r => r.key === LIVE_MORE_KEY);
+    if (at >= 0) {
+      const c = kept[at].child;
+      kept[at] = { ...kept[at], child: { ...c, bytes: c.bytes + foldedBytes, count: (c.count || 0) + foldedCount } };
+    } else {
+      const c = children.find(ch => ch.state === 'more') || { name: '', state: 'more', bytes: 0, count: 0 };
+      kept.push({ key: LIVE_MORE_KEY, child: { ...c, bytes: c.bytes + foldedBytes, count: (c.count || 0) + foldedCount }, unsized: false });
+    }
+  }
+  const items = kept
+    .map(r => ({ node: r, area: areaOf(r) }))
+    .sort((a, b) => b.area - a.area);
+  const cells = [];
+  _squarify(items, 0, 0, width, height, cells);
+  return cells.map(c => ({ key: c.node.key, child: c.node.child, x: c.x, y: c.y, w: c.w, h: c.h, unsized: c.node.unsized }));
+}
+
+// ── Live render (keyed update, view only) ─────────────────────────────────────
+// Draws the snapshot of a running scan. The svg and one group per entry name are kept between
+// ticks; only attributes and labels change. Names reach the DOM through textContent only.
+export function renderLive(snapshot) {
+  if (S.tree || !snapshot) return;
+  try {
+    const container = el.treemapContainer;
+    if (!_liveSvg) {
+      container.innerHTML = '';
+      _liveCells.clear();
+      _mountZoomBtn(container);
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.style.transform       = `translate(${_zoom.tx}px, ${_zoom.ty}px) scale(${_zoom.scale})`;
+      svg.style.transformOrigin = '0 0';
+      const defs = document.createElementNS(SVG_NS, 'defs');
+      defs.appendChild(_hatchPattern());
+      svg.appendChild(defs);
+      container.appendChild(svg);
+      _liveSvg = svg;
+    }
+    const { width, height } = container.getBoundingClientRect();
+    _liveSvg.setAttribute('width',  width);
+    _liveSvg.setAttribute('height', height);
+
+    const cells = (width < 4 || height < 4) ? [] : liveLayout(snapshot.children || [], width, height);
+    const seen = new Set();
+    for (const c of cells) {
+      seen.add(c.key);
+      let rec = _liveCells.get(c.key);
+      if (!rec) {
+        rec = _newLiveCell(c.key);
+        _liveCells.set(c.key, rec);
+        _liveSvg.appendChild(rec.g);
+      }
+      _updateLiveCell(rec, c);
+    }
+    for (const [key, rec] of _liveCells) {
+      if (!seen.has(key)) { rec.g.remove(); _liveCells.delete(key); }
+    }
+    _buildLiveBreadcrumb(snapshot);
+  } catch (err) {
+    resetLive();   // the next call clears the container and builds everything anew
+    throw err;
+  }
+}
+
+function _hatchPattern() {
+  const pat = document.createElementNS(SVG_NS, 'pattern');
+  pat.setAttribute('id', 'tm-hatch');
+  pat.setAttribute('width', 8);
+  pat.setAttribute('height', 8);
+  pat.setAttribute('patternUnits', 'userSpaceOnUse');
+  pat.setAttribute('patternTransform', 'rotate(45)');
+  const base = document.createElementNS(SVG_NS, 'rect');
+  base.setAttribute('width', 8); base.setAttribute('height', 8); base.setAttribute('fill', '#cbd5e1');
+  const bar = document.createElementNS(SVG_NS, 'rect');
+  bar.setAttribute('width', 4); bar.setAttribute('height', 8); bar.setAttribute('fill', '#94a3b8');
+  pat.appendChild(base); pat.appendChild(bar);
+  return pat;
+}
+
+function _newLiveCell(key) {
+  const g = document.createElementNS(SVG_NS, 'g');
+  g.classList.add('tm-cell', 'tm-live');
+  g.dataset.key = key;
+  const rect = document.createElementNS(SVG_NS, 'rect');
+  rect.setAttribute('rx', 4);
+  g.appendChild(rect);
+  return { g, rect, nameEl: null, sizeEl: null, state: null };
+}
+
+// The drawn rectangle of a live tile: the cell minus a gap on each side. The gap shrinks for a small
+// cell so that it keeps at least 1 px in that direction (a cell under 1 px is drawn as it is, with no gap).
+const LIVE_GAP = 1.5;
+export function liveInset(x, y, w, h) {
+  const gx = Math.max(0, Math.min(LIVE_GAP, (w - 1) / 2));
+  const gy = Math.max(0, Math.min(LIVE_GAP, (h - 1) / 2));
+  return { x: x + gx, y: y + gy, w: w - gx * 2, h: h - gy * 2 };
+}
+
+function _updateLiveCell(rec, cell) {
+  const { child, x, y, w, h } = cell;
+  if (rec.state !== child.state) {
+    if (rec.state) rec.g.classList.remove(`tm-live-${rec.state}`);
+    rec.g.classList.add(`tm-live-${child.state}`);
+    rec.state = child.state;
+  }
+  const box = liveInset(x, y, w, h);
+  rec.rect.setAttribute('x',      box.x);
+  rec.rect.setAttribute('y',      box.y);
+  rec.rect.setAttribute('width',  box.w);
+  rec.rect.setAttribute('height', box.h);
+  if (child.state === 'pending') rec.rect.setAttribute('fill', 'url(#tm-hatch)');
+  else rec.rect.removeAttribute('fill');
+
+  const cx = x + w / 2, cy = y + h / 2;
+  const showName = w > 40 && h > 16;
+  const showSize = child.bytes > 0 && child.state !== 'pending' && w > 60 && h > 46;
+  const label = child.state === 'more' ? `${child.count} more` : child.name;
+  _syncLabel(rec, 'nameEl', 'tm-name', showName, cx, showSize ? cy - 9 : cy, () => _truncate(label, w, 12.5));
+  _syncLabel(rec, 'sizeEl', 'tm-size', showSize, cx, cy + 10, () => fmt(child.bytes));
+}
+
+// Adds, updates or removes one label of a live tile so that it always matches the current data.
+function _syncLabel(rec, field, cls, show, x, y, text) {
+  let t = rec[field];
+  if (!show) {
+    if (t) { t.remove(); rec[field] = null; }
+    return;
+  }
+  if (!t) {
+    t = document.createElementNS(SVG_NS, 'text');
+    t.classList.add(cls);
+    rec.g.appendChild(t);
+    rec[field] = t;
+  }
+  t.setAttribute('x', x);
+  t.setAttribute('y', y);
+  t.textContent = text();
+}
+
+function _buildLiveBreadcrumb(snapshot) {
+  // In a path that starts with a slash a backslash is an ordinary name character; other paths may use either separator.
+  const node = (p) => {
+    const str = String(p);
+    return { name: str.split(str.startsWith('/') ? '/' : /[\\/]/).filter(Boolean).pop() || '', path: p };
+  };
+  const chain = [node(S.rootPath)];
+  if (typeof snapshot.liveRoot === 'string' && snapshot.liveRoot !== '' && snapshot.liveRoot !== S.rootPath) chain.push(node(snapshot.liveRoot));
+  buildBreadcrumb(el.chartBreadcrumb, chain, () => {});   // view only: the crumbs do nothing
 }
 
 // ── Squarify layout (Bruls, Huizing, van Wijk) ────────────────────────────────

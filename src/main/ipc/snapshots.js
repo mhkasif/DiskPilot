@@ -70,7 +70,7 @@ module.exports = function registerSnapshotsIpc() {
     }
     const st = stateFor(event.sender);
     const uploadId = `up-${Date.now()}-${++uploadCounter}`;
-    st.uploads.set(uploadId, { rootPath, nodeCount, received: 0, chunks: [] });
+    st.uploads.set(uploadId, { rootPath, nodeCount, received: 0, chunks: [], partial: payload.partial === true });
     return { ok: true, uploadId };
   });
 
@@ -116,6 +116,7 @@ module.exports = function registerSnapshotsIpc() {
         savedAt: Date.now(),
         tree: prunedTree,
       };
+      if (up.partial) payload.partial = true;
 
       await fs.promises.writeFile(filePath, JSON.stringify(payload), 'utf8');
       return { ok: true, id, savedAt: payload.savedAt };
@@ -144,6 +145,7 @@ module.exports = function registerSnapshotsIpc() {
             totalSize: data.tree ? data.tree.size : 0,
             files: data.tree ? data.tree.files : 0,
             folders: data.tree ? data.tree.folders : 0,
+            partial: data.partial === true,
           });
         } catch (_) {}
       }
@@ -173,7 +175,7 @@ module.exports = function registerSnapshotsIpc() {
       st.loads.set(loadId, { flat });
       return {
         ok: true,
-        meta: { id: data.id, rootPath: data.rootPath, savedAt: data.savedAt, version: data.version },
+        meta: { id: data.id, rootPath: data.rootPath, savedAt: data.savedAt, version: data.version, partial: data.partial === true },
         nodeCount: flat.nodes.length,
         chunkCount: chunkCount(flat.nodes.length),
         loadId,

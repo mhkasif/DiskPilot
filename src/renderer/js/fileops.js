@@ -1,7 +1,8 @@
-import { S } from './state.js';
+import { S, findNode } from './state.js';
 import { el } from './elements.js';
 import { rebuildRows, VS } from './tree.js';
 import { updateStatusBar, flashStatus } from './statusBar.js';
+import { countIncomplete, scanDoneStatus } from './partial.js';
 
 // ── Delete progress overlay ──────────────────────────────────────────────
 const delOverlay = () => document.getElementById('delete-overlay');
@@ -71,7 +72,9 @@ export async function deleteSelected() {
   let lastError = null;
   let res;
   try {
-    res = await window.dt.deleteItems(paths);
+    // only a partial tree can hold incomplete folders; skip the walk otherwise
+    const incompleteCount = S.partial ? countIncomplete(paths, findNode) : 0;
+    res = await window.dt.deleteItems(paths, { incompleteCount });
   } finally {
     hideDeleteOverlay();
   }
@@ -108,7 +111,7 @@ export async function deleteSelected() {
     const label = deletedCount === 1 ? '1 item' : `${deletedCount} items`;
     flashStatus(`${label} deleted ✓`);
   }
-  if (S.tree) updateStatusBar('Scan complete', S.rootPath, S.tree.size, S.tree.files, S.tree.folders);
+  if (S.tree) updateStatusBar(scanDoneStatus(S.partial), S.rootPath, S.tree.size, S.tree.files, S.tree.folders);
 }
 
 export function removeFromTree(p, node = S.tree) {

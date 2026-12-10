@@ -2,8 +2,13 @@
 const fs   = require('fs');
 const path = require('path');
 const { promisify } = require('util');
-const { ipcMain } = require('electron');
+const { ipcMain, app } = require('electron');
 const { stateFor, existingState } = require('../senderState');
+const { createCtrl, cancelScanCtrl } = require('../scanCtrl');
+const { onDirRead, bumpSlot, enterSlot, finishSlot, withLive } = require('../liveSlots');
+const countPass = require('../countPass');
+const { createLastScans } = require('../lastScans');
+const { resolveEstimate } = require('../estimate');
 const { flattenTree, chunkCount, sliceChunk } = require('../treeTransfer');
 
 const readdirAsync = promisify(fs.readdir);
@@ -11,16 +16,18 @@ const lstatAsync   = promisify(fs.lstat);
 
 // The whole tree must never travel in one IPC message (V8 serializer limit ~2 GB): a finished
 // scan is kept per window (senderState) and pulled in chunks by fs:scanChunk.
-let yieldCounter  = 0;
+// The yield counter lives in each scan's ctrl (ctrl.yieldCounter), not in a module global.
 
 function align(bytes, block = 4096) {
   return Math.ceil(bytes / block) * block;
 }
 
-async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
-  if (ctrl.cancelled) return null;
+async function scanNode(nodePath, sender, scanId, ctrl, seenInodes, slot) {
+  if (ctrl.cancelled && ctrl.reason !== 'user') return null;
 
-  if (++yieldCounter % 200 === 0)
+  ctrl.items++;
+  ctrl.currentPath = nodePath;
+  if (++ctrl.yieldCounter % 200 === 0)
     await new Promise(r => setImmediate(r));
 
   const node = {
@@ -51,6 +58,8 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
     node.allocated = align(st.size);
     node.files     = 1;
     node.isSymlink = true;
+    ctrl.bytes += node.size;
+    bumpSlot(ctrl.live, slot, node.size);
     return node;
   }
 
@@ -70,6 +79,8 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
       node.allocated = (st.blocks != null) ? st.blocks * 512 : align(st.size);
       node.files     = 1;
       node.ext       = path.extname(nodePath).toLowerCase().slice(1);
+      ctrl.bytes += node.size;
+      bumpSlot(ctrl.live, slot, node.size);
     }
     return node;
   }
@@ -82,9 +93,20 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
     try { entries = await readdirAsync(nodePath, { withFileTypes: true }); }
     catch (_) { node.error = true; return node; }
 
-    for (const e of entries) {
+    if (ctrl.live) onDirRead(ctrl.live, nodePath, entries);
+    const isLiveRoot = !!(ctrl.live && ctrl.live.slots && ctrl.live.liveRoot === nodePath);
+
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      if (ctrl.cancelled) {
+        if (ctrl.reason !== 'user') return null;
+        node.incomplete = true;
+        break;
+      }
       const childPath = path.join(nodePath, e.name);
-      const child     = await scanNode(childPath, sender, scanId, ctrl, seenInodes);
+      const childSlot = isLiveRoot ? i : slot;
+      if (isLiveRoot) enterSlot(ctrl.live, i);
+      const child     = await scanNode(childPath, sender, scanId, ctrl, seenInodes, childSlot);
       if (!child) return null;
       node.size      += child.size;
       node.allocated += child.allocated;
@@ -95,13 +117,11 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes) {
         node.files   += 1;
       }
       node.children.push(child);
+      if (child.incomplete) node.incomplete = true;
+      else if (isLiveRoot) finishSlot(ctrl.live, i);
     }
 
     node.children.sort((a, b) => b.size - a.size);
-
-    try {
-      sender.send('scan:progress', { scanId, path: nodePath, size: node.size });
-    } catch (_) {}
   }
 
   return node;
@@ -114,29 +134,73 @@ function ownTransfer(event, scanId) {
 }
 
 module.exports = function registerScannerIpc() {
+  const lastScans = createLastScans(path.join(app.getPath('userData'), 'lastScans.json'));
+
   ipcMain.handle('fs:scan', async (event, dirPath, scanId) => {
     if (!scanId) scanId = `${Date.now()}`;
     const st   = stateFor(event.sender);
-    const scan = { id: scanId, ctrl: { cancelled: false } };
-    if (st.scan) st.scan.ctrl.cancelled = true;
+    const scan = { id: scanId, ctrl: createCtrl(), count: { state: 'running', items: 0 }, estimate: null };
+    if (st.scan) {
+      cancelScanCtrl(st.scan.ctrl, 'superseded');
+      st.scan.stopCount();
+    }
     st.scan = scan;
     st.transfer = null;
-    yieldCounter = 0;
 
     try {
+      // The count starts before the first await; a synchronous failed update must win.
+      const countHandle = countPass.startCount(dirPath, (update) => { scan.count = update; });
+      let countStopped = false;
+      scan.stopCount = () => {
+        if (countStopped) return;
+        countStopped = true;
+        countHandle.stop();
+      };
+      resolveEstimate(dirPath, lastScans).then((e) => { scan.estimate = e; }, () => {});
       const seenInodes = new Set();
       const data = await scanNode(dirPath, event.sender, scanId, scan.ctrl, seenInodes);
-      // Keep the result only if this scan is still the window's current one and the window lives.
-      const current = !scan.ctrl.cancelled && !event.sender.isDestroyed();
+      // A user cancel keeps the partial tree; superseded and window cancels discard it.
+      const keep = (!scan.ctrl.cancelled || scan.ctrl.reason === 'user') && !event.sender.isDestroyed();
       if (st.scan === scan) st.scan = null;
-      if (!data || !current) return { ok: false, cancelled: true };
+      if (!data || !keep) return { ok: false, cancelled: true };
+      const partial = data.incomplete === true;
+      if (partial) data.partial = true;
       const flat = flattenTree(data);
+      // The one write of the last-scan store: a normal, complete end of a directory scan.
+      if (!scan.ctrl.cancelled && !event.sender.isDestroyed() && !data.error && data.isDir) {
+        lastScans.put(dirPath, { size: data.size, items: flat.nodes.length, date: Date.now() });
+      }
       st.transfer = { id: scanId, flat };
-      return { ok: true, scanId, nodeCount: flat.nodes.length, chunkCount: chunkCount(flat.nodes.length) };
+      return { ok: true, scanId, partial, nodeCount: flat.nodes.length, chunkCount: chunkCount(flat.nodes.length) };
     } catch (err) {
       if (st.scan === scan) st.scan = null;
       return { ok: false, error: err.message };
+    } finally {
+      scan.stopCount();
+      st.endedScanId = scanId;
     }
+  });
+
+  // Counters plus the live root and its children list; the whole reply is capped at SNAPSHOT_MAX_BYTES
+  // (see withLive), so it never grows with the tree.
+  ipcMain.handle('fs:scanSnapshot', (event, scanId, seq) => {
+    const s = Number.isFinite(seq) ? seq : 0;
+    if (typeof scanId !== 'string') return { seq: s, stale: true };
+    const st = existingState(event.sender);
+    if (st && st.scan && st.scan.id === scanId) {
+      const { ctrl, count } = st.scan;
+      return withLive({
+        seq: s,
+        items: ctrl.items,
+        bytes: ctrl.bytes,
+        currentPath: ctrl.currentPath.slice(-1024),
+        count: { state: count.state, items: count.items },
+        estimate: st.scan.estimate,
+        done: false,
+      }, ctrl.live);
+    }
+    if (st && st.endedScanId === scanId) return { seq: s, done: true };
+    return { seq: s, stale: true };
   });
 
   ipcMain.handle('fs:scanChunk', (event, scanId, index) => {
@@ -155,7 +219,12 @@ module.exports = function registerScannerIpc() {
   ipcMain.handle('fs:cancelScan', (event, scanId) => {
     const st = existingState(event.sender);
     if (!st) return;
-    if (st.scan && st.scan.id === scanId) st.scan.ctrl.cancelled = true;
-    if (st.transfer && st.transfer.id === scanId) st.transfer = null;
+    if (st.scan && st.scan.id === scanId) {
+      cancelScanCtrl(st.scan.ctrl, 'user');
+      st.scan.stopCount();
+    }
   });
 };
+
+module.exports.scanNode = scanNode;
+module.exports.cancelScanCtrl = cancelScanCtrl;

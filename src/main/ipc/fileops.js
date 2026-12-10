@@ -3,12 +3,23 @@ const fs   = require('fs');
 const path = require('path');
 const { ipcMain, dialog, shell, clipboard, BrowserWindow } = require('electron');
 
-module.exports = function registerFileopIpc() {
+// Advisory line for the delete confirm when selected folders were cut by a user cancel.
+function partialDeleteNote(n, total = 1) {
+  if (n <= 0) return '';
+  if (n === 1) {
+    return total > 1
+      ? 'One of the selected folders was not fully scanned; its real size is larger.'
+      : 'This folder was not fully scanned; its real size is larger.';
+  }
+  return 'Some of these folders were not fully scanned; their real size is larger.';
+}
+
+function registerFileopIpc() {
   // Cancellation flag for the in-progress batch delete (only one runs at a time)
   let cancelDelete = false;
 
   // Batch delete: show one confirmation, then delete all (async + progress + cancel)
-  ipcMain.handle('fs:deleteBatch', async (event, itemPaths) => {
+  ipcMain.handle('fs:deleteBatch', async (event, itemPaths, opts) => {
     const paths = Array.isArray(itemPaths) ? itemPaths : [itemPaths];
     if (!paths.length) return { ok: false, cancelled: true, deletedPaths: [], errors: [] };
 
@@ -30,11 +41,15 @@ module.exports = function registerFileopIpc() {
           ? sampleNames.join(', ')
           : `${sampleNames.join(', ')} and ${count - 3} more`);
 
+    // opts comes from the renderer: only a positive integer counts
+    const incomplete = Number.isInteger(opts && opts.incompleteCount) && opts.incompleteCount > 0 ? opts.incompleteCount : 0;
+    const note = incomplete > 0 ? `\n\n${partialDeleteNote(incomplete, count)}` : '';
+
     const { response } = await dialog.showMessageBox(win, {
       type     : 'warning',
       title    : 'Confirm Delete',
       message,
-      detail   : count > 1 ? `${detail}\n\nSelected items will be removed.` : detail,
+      detail   : (count > 1 ? `${detail}\n\nSelected items will be removed.` : detail) + note,
       buttons  : ['Move to Trash', 'Delete Permanently', 'Cancel'],
       defaultId: 0,
       cancelId : 2,
@@ -141,3 +156,6 @@ module.exports = function registerFileopIpc() {
   ipcMain.handle('fs:showInDir', (_, p) => { shell.showItemInFolder(p); });
   ipcMain.handle('fs:copyPath',  (_, p) => { clipboard.writeText(p); });
 };
+
+module.exports = registerFileopIpc;
+module.exports.partialDeleteNote = partialDeleteNote;

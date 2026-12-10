@@ -1,4 +1,5 @@
-// Test stub for src/renderer/js/statusBar.js: records every status message.
+// Test stub for src/renderer/js/statusBar.js: records every status message (statusLog) and every full argument list (statusCalls).
 export const statusLog = [];
-export function updateStatusBar(msg) { statusLog.push(msg); }
+export const statusCalls = [];
+export function updateStatusBar(msg, ...rest) { statusLog.push(msg); statusCalls.push([msg, ...rest]); }
 export function flashStatus(msg) { statusLog.push(msg); }

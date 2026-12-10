@@ -136,6 +136,8 @@
 <!-- ════════════════════════════ MAIN CONTENT ════════════════════════════ -->
 <div class="main-content" id="main-content">
 
+  <div class="partial-banner hidden" id="partial-banner" role="status"></div>
+
   <!-- ── Onboarding (first run) ── -->
   <div class="onboarding-screen" id="state-onboarding" style="display:none">
     <div class="onb-hero">
@@ -196,14 +198,16 @@
   </div>
 
   <!-- ── Scanning state ── -->
-  <div class="state-panel" id="state-scanning" style="display:none">
-    <div class="scan-spinner"></div>
+  <div class="scan-header" id="scan-header" style="display:none">
     <h2 id="scan-headline">Scanning…</h2>
     <p id="scan-current-path" class="scan-path"></p>
     <p id="scan-current-size" class="scan-size"></p>
-    <p id="scan-eta" class="scan-eta"></p>
+    <p id="scan-notice" class="scan-notice"></p>
     <div class="progress-track"><div class="progress-bar" id="scan-progress-bar" style="width:0%"></div></div>
     <button class="btn-outline" id="btn-cancel-scan">Cancel</button>
+  </div>
+  <div class="state-panel" id="state-scanning" style="display:none">
+    <div class="scan-spinner"></div>
   </div>
 
   <!-- ── Filter Bar ── -->

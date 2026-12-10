@@ -18,6 +18,7 @@ export const el = {
   // states
   stateOnboarding: $('state-onboarding'),
   stateEmpty     : $('state-empty'),
+  scanHeader     : $('scan-header'),
   stateScanning  : $('state-scanning'),
   treeWrap       : $('tree-wrap'),
   // scan state
@@ -25,7 +26,8 @@ export const el = {
   scanCurrentPath: $('scan-current-path'),
   scanCurrentSize: $('scan-current-size'),
   scanProgressBar: $('scan-progress-bar'),
-  scanEta        : $('scan-eta'),
+  scanNotice     : $('scan-notice'),
+  partialBanner  : $('partial-banner'),
   btnCancelScan  : $('btn-cancel-scan'),
   // virtual scroller
   treeScroll     : $('tree-scroll'),

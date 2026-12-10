@@ -13,10 +13,11 @@ contextBridge.exposeInMainWorld('dt', {
   scanChunk    : (id, i) => ipcRenderer.invoke('fs:scanChunk', id, i),
   releaseScan  : (id) => ipcRenderer.invoke('fs:releaseScan', id),
   cancelScan   : (id)=> ipcRenderer.invoke('fs:cancelScan', id),
+  scanSnapshot : (id, seq) => ipcRenderer.invoke('fs:scanSnapshot', id, seq),
 
   // ── file operations ───────────────────────────────────────────────────────
   deleteItem   : (p) => ipcRenderer.invoke('fs:delete', p),
-  deleteItems  : (paths) => ipcRenderer.invoke('fs:deleteBatch', paths),
+  deleteItems  : (paths, opts) => ipcRenderer.invoke('fs:deleteBatch', paths, opts),
   cancelDelete : ()  => ipcRenderer.invoke('fs:cancelDelete'),
   openItem     : (p) => ipcRenderer.invoke('fs:open', p),
   showInDir    : (p) => ipcRenderer.invoke('fs:showInDir', p),
@@ -53,9 +54,6 @@ contextBridge.exposeInMainWorld('dt', {
   deleteSnapshot: (id) => ipcRenderer.invoke('snapshot:delete', id),
 
   // ── IPC events ────────────────────────────────────────────────────────────
-  onScanProgress : (cb) => ipcRenderer.on('scan:progress', (_, d) => cb(d)),
-  offScanProgress: ()   => ipcRenderer.removeAllListeners('scan:progress'),
-
   onDeleteProgress : (cb) => ipcRenderer.on('delete:progress', (_, d) => cb(d)),
   offDeleteProgress: ()   => ipcRenderer.removeAllListeners('delete:progress'),
 

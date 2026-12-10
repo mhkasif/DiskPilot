@@ -6,6 +6,21 @@ import { flattenTree, chunkCount, sliceChunk, rebuildTree, countNodes } from './
 import { escapeHtml } from './escape.js';
 
 let snapshotList = [];
+
+export const PARTIAL_COMPARE_TITLE = 'Partial scans cannot be compared';
+
+// Whether the Compare button is usable for the selected snapshot ids, and why not.
+export function compareState(selectedIds, list, comparing) {
+  const ids = Array.from(selectedIds);
+  const partialSelected = ids.some(id => {
+    const snap = list.find(s => s.id === id);
+    return !!snap && snap.partial === true;
+  });
+  return {
+    disabled: comparing || ids.length !== 2 || partialSelected,
+    title: partialSelected ? PARTIAL_COMPARE_TITLE : '',
+  };
+}
 let comparing = false; // a snapshot comparison is running (one at a time)
 
 export async function renderSnapshotsPanel() {
@@ -35,7 +50,7 @@ export async function renderSnapshotsPanel() {
     if (!S.tree || !S.rootPath) return;
     const btn = document.getElementById('snap-btn-save');
     if (btn) btn.disabled = true;
-    const res = await saveSnapshotChunked(S.tree, S.rootPath);
+    const res = await saveSnapshotChunked(S.tree, S.rootPath, S.partial);
     if (btn) btn.disabled = false;
     if (res.ok) {
       loadSnapshotsList();
@@ -48,11 +63,11 @@ export async function renderSnapshotsPanel() {
 }
 
 // Upload the tree in bounded chunks; one huge IPC message would crash the app.
-async function saveSnapshotChunked(tree, rootPath) {
+async function saveSnapshotChunked(tree, rootPath, partial) {
   let uploadId = null;
   try {
     const flat = flattenTree(tree);
-    const begin = await window.dt.saveSnapshotBegin({ rootPath, nodeCount: flat.nodes.length });
+    const begin = await window.dt.saveSnapshotBegin({ rootPath, nodeCount: flat.nodes.length, ...(partial ? { partial: true } : {}) });
     if (!begin.ok) return begin;
     uploadId = begin.uploadId;
     const n = chunkCount(flat.nodes.length);
@@ -155,7 +170,7 @@ function renderSnapshotListUI() {
       <div style="display:flex; align-items:center; gap:12px;">
         <input type="checkbox" class="snap-cb" data-id="${escapeHtml(snap.id)}" />
         <div>
-          <strong style="font-size:13px;">${escapeHtml(snap.rootPath)}</strong>
+          <strong style="font-size:13px;">${escapeHtml(snap.rootPath)}</strong>${snap.partial === true ? ' <span class="snap-partial-tag">partial</span>' : ''}
           <div style="font-size:11px; color:var(--text3); margin-top:2px;">Saved ${fmtDate(snap.savedAt)}</div>
         </div>
       </div>
@@ -181,7 +196,11 @@ function renderSnapshotListUI() {
       }
 
       const cmpBtn = document.getElementById('snap-btn-compare');
-      if (cmpBtn) cmpBtn.disabled = comparing || selectedSnapIds.size !== 2;
+      if (cmpBtn) {
+        const state = compareState(selectedSnapIds, snapshotList, comparing);
+        cmpBtn.disabled = state.disabled;
+        cmpBtn.title = state.title;
+      }
     });
 
     row.querySelector('.snap-btn-del').addEventListener('click', async () => {
@@ -194,7 +213,7 @@ function renderSnapshotListUI() {
 
   document.getElementById('snap-btn-compare')?.addEventListener('click', async () => {
     const ids = Array.from(selectedSnapIds);
-    if (comparing || ids.length !== 2) return;
+    if (comparing || compareState(ids, snapshotList, comparing).disabled) return;
 
     // Load both snapshots (button disabled meanwhile: one comparison at a time)
     const btn = document.getElementById('snap-btn-compare');
@@ -204,7 +223,10 @@ function renderSnapshotListUI() {
       const resA = await loadSnapshotChunked(ids[0]);
       const resB = await loadSnapshotChunked(ids[1]);
 
-      if (resA.ok && resB.ok) {
+      if (resA.ok && resB.ok && (resA.data.partial === true || resB.data.partial === true)) {
+        // the list can be stale: the loaded meta is the truth
+        alert('Partial scans cannot be compared.');
+      } else if (resA.ok && resB.ok) {
         // Ensure older snapshot is A and newer is B
         let snapA = resA.data;
         let snapB = resB.data;
@@ -215,7 +237,7 @@ function renderSnapshotListUI() {
       }
     } finally {
       comparing = false;
-      btn.disabled = selectedSnapIds.size !== 2;
+      btn.disabled = compareState(selectedSnapIds, snapshotList, false).disabled;
     }
   });
 }

@@ -38,3 +38,18 @@ test('duplicate-search calls reach their channels with their arguments', () => {
   }
   assert.equal('findDuplicates' in api, false);
 });
+
+test('deleteItems forwards the options argument', () => {
+  calls.length = 0;
+  assert.equal(typeof api.deleteItems, 'function');
+  api.deleteItems(['/a'], { incompleteCount: 1 });
+  assert.deepEqual(calls, [['fs:deleteBatch', ['/a'], { incompleteCount: 1 }]]);
+});
+
+test('scan progress: scanSnapshot reaches fs:scanSnapshot with its arguments and the old progress listener is gone', () => {
+  calls.length = 0;
+  api.scanSnapshot('S1', 4);
+  assert.deepEqual(calls, [['fs:scanSnapshot', 'S1', 4]]);
+  assert.equal('onScanProgress' in api, false);
+  assert.equal('offScanProgress' in api, false);
+});

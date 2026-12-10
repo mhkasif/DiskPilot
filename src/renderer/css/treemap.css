@@ -35,6 +35,7 @@
   transition: filter .12s, opacity .12s;
 }
 .tm-cell:hover rect { filter: brightness(1.15); }
+.tm-cell.is-incomplete rect { stroke: rgba(255,255,255,.9); stroke-width: 1.5; stroke-dasharray: 6 4; }
 
 /* Tier fill colours (matched to bar-t* in tree.css) */
 .tm-t1 rect { fill: #ef4444; }
@@ -47,6 +48,17 @@ html.theme-dark .tm-t1 rect { fill: #dc2626; }
 html.theme-dark .tm-t2 rect { fill: #d97706; }
 html.theme-dark .tm-t3 rect { fill: #2563eb; }
 html.theme-dark .tm-t4 rect { fill: #059669; }
+
+/* Live tiles (a running scan): neutral colour, no hover, no click. These rules come after the
+   .tm-cell rules on purpose: same specificity, only the position decides. */
+.tm-live { cursor: default; }
+.tm-live:hover rect { filter: none; }
+.tm-live-done rect, .tm-live-more rect { fill: #94a3b8; }
+html.theme-dark .tm-live-done rect, html.theme-dark .tm-live-more rect { fill: #64748b; }
+.tm-live-scanning rect { fill: #94a3b8; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
+html.theme-dark .tm-live-scanning rect { fill: #64748b; }
+.tm-live rect { transition: x .25s, y .25s, width .25s, height .25s; }
+.chart-wrap.is-live .crumb { pointer-events: none; color: var(--text); }
 
 /* Cell labels */
 .tm-name {
