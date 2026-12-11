@@ -458,6 +458,8 @@ function _buildLiveBreadcrumb(snapshot) {
 }
 
 // ── Squarify layout (Bruls, Huizing, van Wijk) ────────────────────────────────
+// A row runs along the short side of the free rectangle: in a wide rectangle its items are stacked top to
+// bottom in a column (isHorizontal true), in a tall one they sit side by side (false).
 function _squarify(items, x, y, w, h, result) {
   if (items.length === 0) return;
   if (items.length === 1) {
@@ -481,11 +483,11 @@ function _squarify(items, x, y, w, h, result) {
       const rowArea = row.reduce((s, i) => s + i.area, 0);
       if (isWide) {
         const rowW = rw > 0 ? rowArea / rh : 0;
-        _layoutRow(row, rx, ry, rowW, rh, false, result);
+        _layoutRow(row, rx, ry, rowW, rh, true, result);
         rx += rowW; rw -= rowW;
       } else {
         const rowH = rh > 0 ? rowArea / rw : 0;
-        _layoutRow(row, rx, ry, rw, rowH, true, result);
+        _layoutRow(row, rx, ry, rw, rowH, false, result);
         ry += rowH; rh -= rowH;
       }
       row = [];
@@ -497,13 +499,15 @@ function _squarify(items, x, y, w, h, result) {
     const rowArea = row.reduce((s, i) => s + i.area, 0);
     if (isWide) {
       const rowW = rh > 0 ? Math.min(rowArea / rh, rw) : rw;
-      _layoutRow(row, rx, ry, rowW, rh, false, result);
+      _layoutRow(row, rx, ry, rowW, rh, true, result);
     } else {
       const rowH = rw > 0 ? Math.min(rowArea / rw, rh) : rh;
-      _layoutRow(row, rx, ry, rw, rowH, true, result);
+      _layoutRow(row, rx, ry, rw, rowH, false, result);
     }
   }
 }
+
+export { _squarify as squarify };
 
 function _worst(row, side) {
   if (!row.length || side <= 0) return Infinity;
