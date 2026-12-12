@@ -6,7 +6,7 @@ import { svgFolder, svgFile } from './icons.js';
 import { showCtx } from './contextMenu.js';
 import { isIncomplete, INCOMPLETE_TITLE } from './partial.js';
 
-const ROW_H   = 26;       // must match --row-h in CSS
+const ROW_H   = 30;       // must match --row-h in CSS
 const BUFFER  = 15;       // extra rows rendered above/below viewport
 const MAX_ROWS = 100_000; // safety cap for extremely large scans
 
@@ -135,7 +135,7 @@ export function buildRow(node, depth, isEven) {
   // ── Name cell ─────────────────────────────────────────
   const nameCell = document.createElement('div');
   nameCell.className = 'row-name-cell';
-  nameCell.style.paddingLeft = (depth * 20 + 6) + 'px';
+  nameCell.style.paddingLeft = (depth * 18 + 8) + 'px';
 
   const toggle = document.createElement('div');
   toggle.className = 'row-toggle' + (node.isDir && node.children && node.children.length ? ' has-children' : '');

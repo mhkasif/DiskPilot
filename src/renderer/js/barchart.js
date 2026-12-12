@@ -63,6 +63,8 @@ function _render() {
 
     const row = document.createElement('div');
     row.className = canDrill ? 'bc-row bc-dir' : 'bc-row';
+    const stagger = Math.min(wrap.childElementCount || 0, 24) * 22; // entrance cascade, capped
+    row.style.animationDelay = stagger + 'ms';
 
     // Icon + Name
     const nameDiv = document.createElement('div');
@@ -86,6 +88,7 @@ function _render() {
     const fill     = document.createElement('div');
     fill.className = `bc-fill bc-fill-t${tier}`;
     fill.style.width = barPct.toFixed(1) + '%';
+    fill.style.animationDelay = (stagger + 80) + 'ms';
     track.appendChild(fill);
     barDiv.appendChild(track);
 

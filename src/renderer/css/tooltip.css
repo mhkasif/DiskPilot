@@ -1,9 +1,44 @@
 /* ── Tooltip ─────────────────────────────────────────────────────────────── */
 .tooltip {
   position: fixed; z-index: 10000;
-  background: rgba(20,20,20,.88); color: #fff;
-  font-size: 11.5px; padding: 4px 8px; border-radius: 5px;
-  pointer-events: none; white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0,0,0,.2);
-  font-family: 'Menlo','Consolas',monospace;
+  max-width: 520px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  color: var(--text);
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 5px 9px; border-radius: 7px;
+  pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: var(--shadow-md);
 }
+
+/* ── Hover hints for controls ────────────────────────────────────────────── */
+.hint {
+  position: fixed; left: 0; top: 0; z-index: 10001;
+  display: flex; align-items: center; gap: 8px;
+  max-width: 280px; width: max-content;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0 0 .5px var(--separator), var(--shadow-md);
+  color: var(--text);
+  font: 500 12px/1.35 var(--font);
+  letter-spacing: -.005em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px) scale(.97);
+  transition: opacity .14s var(--ease-out), transform .2s var(--ease-out);
+}
+.hint[data-side="above"] { transform: translateY(3px) scale(.97); }
+.hint[data-side="right"] { transform: translateX(-3px) scale(.97); }
+.hint.show { opacity: 1; transform: none; }
+.hint[hidden] { display: none; }
+.hint kbd {
+  flex-shrink: 0;
+  font: 500 11px/1 var(--font);
+  color: var(--text2);
+  background: var(--fill2);
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+body.is-resizing .hint { display: none; }

@@ -7,14 +7,14 @@ import { resolveChain, setViewPath, buildBreadcrumb, chartContextMenu } from './
 let _root = null;   // node currently displayed (resolved from S.viewPath on every render)
 
 const COLORS = [
-  ['#ef4444', '#f97316'],
-  ['#3b82f6', '#60a5fa'],
-  ['#10b981', '#34d399'],
-  ['#f59e0b', '#fbbf24'],
-  ['#8b5cf6', '#a78bfa'],
-  ['#ec4899', '#f472b6'],
-  ['#06b6d4', '#22d3ee'],
-  ['#84cc16', '#a3e635'],
+  ['#ff5b3a', '#ff7a52'],
+  ['#f5a524', '#f8bb4d'],
+  ['#2f6bff', '#4d86ff'],
+  ['#1fb59f', '#3cc9b3'],
+  ['#7a5cf0', '#9479f5'],
+  ['#e0457b', '#ea6795'],
+  ['#2ba6de', '#4fbbe9'],
+  ['#8aa93a', '#a1bd55'],
 ];
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -69,7 +69,7 @@ function _render() {
   const svgSize = Math.max(180, Math.min(width * 0.44, height - 40, 360));
   const cx = svgSize / 2, cy = svgSize / 2;
   const outerR = svgSize * 0.42;
-  const innerR = outerR * 0.54;
+  const innerR = outerR * 0.68;
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width',  svgSize);
@@ -79,7 +79,7 @@ function _render() {
   // Gradient defs
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
   segs.forEach((seg, i) => {
-    const [c1, c2] = seg.isOther ? ['#6b7280', '#9ca3af'] : COLORS[i % COLORS.length];
+    const [c1, c2] = seg.isOther ? ['#a3a8b2', '#b8bcc4'] : COLORS[i % COLORS.length];
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
     g.id = `pc-g${i}`;
     g.setAttribute('x1', '0'); g.setAttribute('y1', '0');
@@ -120,7 +120,8 @@ function _render() {
     ].join(' '));
     path.setAttribute('fill',         `url(#pc-g${i})`);
     path.setAttribute('stroke',       'var(--bg)');
-    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-width', '3');
+    path.style.animationDelay = (i * 55) + 'ms';
     path.style.transition = 'opacity .15s, transform .15s';
     path.style.transformOrigin = `${cx}px ${cy}px`;
 
@@ -143,20 +144,22 @@ function _render() {
 
   // Centre labels
   const tLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  tLabel.setAttribute('x', cx); tLabel.setAttribute('y', cy - 7);
+  tLabel.setAttribute('x', cx); tLabel.setAttribute('y', cy - 4);
+  tLabel.classList.add('pc-total');
   tLabel.setAttribute('text-anchor', 'middle');
   tLabel.setAttribute('fill', 'var(--text)');
-  tLabel.setAttribute('font-size', '14');
+  tLabel.setAttribute('font-size', '22');
   tLabel.setAttribute('font-weight', '700');
   tLabel.textContent = fmt(_root.size);
   svg.appendChild(tLabel);
 
   const tSub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  tSub.setAttribute('x', cx); tSub.setAttribute('y', cy + 13);
+  tSub.setAttribute('x', cx); tSub.setAttribute('y', cy + 18);
+  tSub.classList.add('pc-sub');
   tSub.setAttribute('text-anchor', 'middle');
   tSub.setAttribute('fill', 'var(--text3)');
-  tSub.setAttribute('font-size', '10');
-  tSub.textContent = 'total';
+  tSub.setAttribute('font-size', '11');
+  tSub.textContent = 'TOTAL';
   svg.appendChild(tSub);
 
   // ── Legend ────────────────────────────────────────────────────────────────
@@ -165,11 +168,12 @@ function _render() {
 
   segs.forEach((seg, i) => {
     const pct      = ((seg.size / total) * 100).toFixed(1);
-    const [c1]     = seg.isOther ? ['#6b7280'] : COLORS[i % COLORS.length];
+    const [c1]     = seg.isOther ? ['#a3a8b2'] : COLORS[i % COLORS.length];
     const canDrill = !seg.isOther && seg.isDir && seg.children && seg.children.length;
 
     const item = document.createElement('div');
     item.className = canDrill ? 'pc-legend-item pc-clickable' : 'pc-legend-item';
+    item.style.animationDelay = (i * 40 + 150) + 'ms';
     if (canDrill) item.addEventListener('click', () => _drillTo(seg));
     item.addEventListener('contextmenu', e => chartContextMenu(e, seg));
 

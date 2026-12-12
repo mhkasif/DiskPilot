@@ -1,78 +1,138 @@
 /* ── Toolbar ─────────────────────────────────────────────────────────────── */
 .toolbar {
-  display: flex; align-items: center; gap: 8px;
-  height: 52px; padding: 0 12px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px;
+  height: var(--toolbar-h); padding: 0 14px 0 16px; flex-shrink: 0;
   background: var(--tb-bg);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 .5px 0 var(--separator);
   -webkit-app-region: drag; z-index: 100;
+  position: relative;
 }
-.traffic-light-spacer { width: 72px; flex-shrink: 0; }
+.traffic-light-spacer { display: none; }
 
 .toolbar-group {
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 2px;
   -webkit-app-region: no-drag; flex-shrink: 0;
+  padding: 2px; border-radius: 999px;
+  background: var(--fill3);
 }
+.toolbar-primary { background: transparent; padding: 0; gap: 6px; }
 
+/* ── Path field ──────────────────────────────────────────────────────────── */
 .path-bar {
-  display: flex; align-items: center; flex: 1; gap: 4px;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 8px; padding: 0 4px 0 8px; height: 30px;
+  display: flex; align-items: center; flex: 1; min-width: 160px; gap: 7px;
+  height: 32px; padding: 0 4px 0 11px;
+  background: var(--fill2);
+  border-radius: 999px;
   -webkit-app-region: no-drag;
-  transition: border-color .15s, box-shadow .15s;
+  transition: background-color .2s var(--ease-out), box-shadow .2s var(--ease-out);
 }
-.path-bar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,113,227,.15); }
-
-.drive-select {
-  border: none; background: transparent; font: inherit; font-size: 12px;
-  color: var(--text2); cursor: pointer; max-width: 110px; outline: none;
+.path-bar:hover { background: var(--fill); }
+.path-bar:focus-within {
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-ring), 0 0 0 1px var(--accent);
 }
-.path-sep { color: var(--text3); font-size: 14px; flex-shrink: 0; }
+.path-icon { width: 15px; height: 15px; flex-shrink: 0; color: #5aa9f0; }
+.drive-select, .path-sep { display: none; }
 .path-input {
-  flex: 1; border: none; background: transparent; font: inherit;
-  font-size: 12.5px; color: var(--text); outline: none; min-width: 0;
+  flex: 1; border: none; background: transparent;
+  font: inherit; font-size: 12.5px; color: var(--text);
+  outline: none; min-width: 0;
+  text-overflow: ellipsis;
 }
 .path-input::placeholder { color: var(--text3); }
 
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
 .tb-btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 10px; border: 1px solid var(--border); border-radius: 7px;
-  background: var(--surface); color: var(--text);
-  font: inherit; font-size: 12.5px; cursor: pointer;
-  transition: background .1s, border-color .1s, opacity .1s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding: 0 12px;
+  border: 0; border-radius: 999px;
+  background: transparent; color: var(--text);
+  font: inherit; font-size: 12.5px; font-weight: 500; cursor: default;
   white-space: nowrap; -webkit-app-region: no-drag;
+  transition: background-color .16s var(--ease-out), color .16s, opacity .2s, transform .25s var(--ease-spring);
 }
-.tb-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
-.tb-btn:hover:not(:disabled)  { background: var(--surface2); }
-.tb-btn:active:not(:disabled) { opacity: .75; }
-.tb-btn:disabled { opacity: .3; cursor: default; pointer-events: none; }
-.tb-btn.icon-only { padding: 5px 7px; }
-.path-browse { border: none; background: transparent; padding: 4px 6px; }
-.path-browse:hover { background: var(--surface2) !important; border-radius: 5px; }
+.tb-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.tb-btn:hover:not(:disabled)  { background: var(--fill); }
+.tb-btn:active:not(:disabled) { transform: scale(.94); }
+.tb-btn:disabled { opacity: .3; cursor: default; }
+.tb-btn.icon-only { width: 30px; padding: 0; }
+.tb-btn.icon-only svg { width: 17px; height: 17px; }
+
+.path-browse { width: 26px !important; height: 26px; }
+.path-browse:hover { background: var(--fill) !important; }
 
 .tb-btn.primary {
-  background: var(--accent); border-color: var(--accent);
-  color: #fff; font-weight: 500;
+  height: 30px; padding: 0 15px 0 12px;
+  background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 1px 2px rgba(10,108,255,.25), inset 0 .5px 0 rgba(255,255,255,.25);
 }
-.tb-btn.primary:hover  { background: var(--accent-h); border-color: var(--accent-h); }
-.tb-btn.danger  { color: var(--danger); border-color: #f5c0bc; }
-.tb-btn.danger:hover   { background: #fde8e8; }
-html.theme-dark .tb-btn.danger:hover { background: #3d1414; }
+.tb-btn.primary svg { width: 15px; height: 15px; }
+.tb-btn.primary:hover:not(:disabled) { background: var(--accent-h); }
+.tb-btn.primary:disabled { opacity: .45; }
 
-.tb-separator { width: 1px; height: 22px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
-.tb-label { font-size: 11.5px; color: var(--text3); flex-shrink: 0; }
-.tb-select {
-  border: 1px solid var(--border); border-radius: 6px;
-  background: var(--surface); font: inherit; font-size: 12px;
-  color: var(--text); padding: 3px 6px; outline: none; cursor: pointer;
+.tb-btn.danger {
+  height: 30px; padding: 0 13px 0 10px;
+  color: var(--danger); background: var(--danger-soft);
 }
+.tb-btn.danger svg { width: 14px; height: 14px; }
+.tb-btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+
+#btn-delete:not(:disabled):hover { color: var(--danger); background: var(--danger-soft); }
+
+.tb-separator { width: 1px; height: 16px; background: var(--separator); margin: 0 3px; flex-shrink: 0; }
+.tb-label { display: none; }
+.tb-select { display: none; }
+
+/* List-only actions appear only while the list is the active view */
+.workspace:not(:has(#btn-view-tree.view-active)) .list-only { display: none; }
+
+/* ── Segmented view switcher with a sliding thumb ────────────────────────── */
+.segmented {
+  --seg-w: 36px;
+  position: relative;
+  display: flex; align-items: center;
+  padding: 2px; height: 32px; border-radius: 999px;
+  background: var(--fill2);
+  -webkit-app-region: no-drag; flex-shrink: 0;
+}
+.seg-indicator {
+  position: absolute; top: 2px; left: 2px;
+  width: var(--seg-w); height: 28px; border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0,0,0,.10), 0 0 0 .5px rgba(0,0,0,.06);
+  transition: transform .45s var(--ease-spring), opacity .25s var(--ease-out);
+  pointer-events: none;
+}
+html.theme-dark .seg-indicator { background: #5a5a5f; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+@media (prefers-color-scheme: dark) { html:not(.theme-light) .seg-indicator { background: #5a5a5f; box-shadow: 0 1px 3px rgba(0,0,0,.4); } }
+
+.segmented:has(#btn-view-treemap.view-active)  .seg-indicator { transform: translateX(calc(var(--seg-w) * 1)); }
+.segmented:has(#btn-view-barchart.view-active) .seg-indicator { transform: translateX(calc(var(--seg-w) * 2)); }
+.segmented:has(#btn-view-piechart.view-active) .seg-indicator { transform: translateX(calc(var(--seg-w) * 3)); }
+.segmented:not(:has(.view-active)) .seg-indicator { opacity: 0; transform: scale(.7); }
+
+.seg-btn {
+  position: relative; z-index: 1;
+  width: var(--seg-w) !important; height: 28px;
+  color: var(--text2);
+}
+.seg-btn:hover:not(:disabled) { background: transparent !important; color: var(--text); }
+.seg-btn.view-active { color: var(--text); }
+.seg-btn svg { width: 16px !important; height: 16px !important; }
 
 /* Delete button loading state */
 .tb-btn.deleting { opacity: .5; pointer-events: none; position: relative; }
 .tb-btn.deleting::after {
-  content: ''; position: absolute; inset: 0; border-radius: 7px;
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
   background: repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(255,255,255,.15) 4px, rgba(255,255,255,.15) 8px);
   background-size: 11.3px 11.3px;
   animation: tb-delete-stripe .4s linear infinite;
 }
 @keyframes tb-delete-stripe { to { background-position: 11.3px 0; } }
+
+/* Narrow windows: tuck the path field */
+@media (max-width: 1120px) {
+  .toolbar { gap: 8px; }
+  #btn-scan { padding: 0 10px; }
+}

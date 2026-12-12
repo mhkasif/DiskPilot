@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, nativeImage, ipcMain } = require('electron');
+const { app, BrowserWindow, nativeImage, ipcMain, nativeTheme } = require('electron');
 const path = require('path');
 
 // Set app name early so the dock / taskbar shows "DiskPilot" not "Electron"
@@ -26,18 +26,21 @@ function createWindow() {
     : path.join(__dirname, '../../assets/playstore.png');
 
   mainWindow = new BrowserWindow({
-    width : 1320,
-    height: 820,
-    minWidth : 900,
-    minHeight: 600,
+    width : 1380,
+    height: 860,
+    minWidth : 980,
+    minHeight: 620,
     webPreferences: {
       preload          : path.join(__dirname, '../preload/index.js'),
       contextIsolation : true,
       nodeIntegration  : false,
     },
     titleBarStyle        : process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    trafficLightPosition : { x: 16, y: 18 },
-    backgroundColor      : '#ffffff',
+    trafficLightPosition : { x: 18, y: 19 },
+    // macOS: a real translucent sidebar material behind the renderer's transparent sidebar
+    ...(process.platform === 'darwin'
+      ? { vibrancy: 'sidebar', visualEffectState: 'followWindow', backgroundColor: '#00000000' }
+      : { backgroundColor: '#ffffff' }),
     title                : 'DiskPilot',
     icon                 : iconFile,
     show                 : false,
@@ -52,6 +55,10 @@ function createWindow() {
 // ─── Version IPC (sync) ───────────────────────────────────────────────────────
 // ─── Version IPC (sync) ───────────────────────────────────────────────────────
 ipcMain.on('app:version', (e) => { e.returnValue = app.getVersion(); });
+// Keep native materials (sidebar vibrancy, menus, dialogs) in step with the in-app theme choice
+ipcMain.on('theme:set', (_e, theme) => {
+  nativeTheme.themeSource = theme === 'dark' || theme === 'light' ? theme : 'system';
+});
 ipcMain.handle('analytics:track-event', (e, name, params) => {
   trackEvent(name, params);
 });

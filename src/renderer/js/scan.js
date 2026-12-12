@@ -244,7 +244,7 @@ export function setToolbarBusy(busy) {
   // While busy the view buttons explain why they are off; the original titles come back afterwards.
   for (const b of [el.btnViewTree, el.btnViewTreemap, el.btnViewBarchart, el.btnViewPiechart]) {
     if (busy) {
-      if (!_viewTitles.has(b)) _viewTitles.set(b, b.title);
+      if (!_viewTitles.has(b)) _viewTitles.set(b, b.title || b.dataset.hintTitle || '');
       b.title = VIEW_BUSY_TITLE;
     } else if (_viewTitles.has(b)) {
       b.title = _viewTitles.get(b);

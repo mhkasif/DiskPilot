@@ -1,67 +1,188 @@
-/* ── Light-mode tokens (default) ─────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   DiskPilot design tokens
+   One accent, neutral surfaces, hairline separators. Colour in the data only
+   means size: vermilion = the hog, amber = heavy, blue = notable, slate = small.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Light (default) ─────────────────────────────────────────────────────── */
 :root {
-  --accent      : #0071e3;
-  --accent-h    : #005bb5;
-  --danger      : #d93025;
-  --bg          : #f5f5f7;
-  --surface     : #ffffff;
-  --surface2    : #f0f0f2;
-  --border      : #d1d1d6;
+  color-scheme: light;
+
+  --accent      : #0a6cff;
+  --accent-h    : #005ae0;
+  --accent-soft : rgba(10,108,255,.12);
+  --accent-ring : rgba(10,108,255,.28);
+  --on-accent   : #ffffff;
+  --danger      : #e5372b;
+  --danger-soft : rgba(229,55,43,.10);
+  --success     : #1fa363;
+  --warning     : #c27c00;
+
+  --bg          : #ffffff;               /* content area */
+  --surface     : #ffffff;               /* cards, sheets */
+  --surface2    : #f5f5f7;               /* grouped backgrounds */
+  --surface3    : #ebebee;
+  --sidebar-bg  : #f0f0f2;               /* used when no native material */
+  --sidebar-tint: rgba(246,246,248,.55); /* laid over the native material */
+  --fill        : rgba(116,116,128,.12);
+  --fill2       : rgba(116,116,128,.08);
+  --fill3       : rgba(116,116,128,.05);
+  --border      : rgba(0,0,0,.10);
+  --separator   : rgba(0,0,0,.07);
   --text        : #1d1d1f;
-  --text2       : #515154;
-  --text3       : #8e8e93;
-  --row-even    : #fafafa;
-  --row-hover   : #eff6ff;
-  --row-sel     : #dbeafe;
-  --row-sel-txt : #1d4ed8;
-  --header-bg   : #f0f0f2;
-  --tb-bg       : rgba(246,246,248,.92);
-  --sb-bg       : #ebebed;
-  --bar-track   : #e2e8f0;
-  --shadow-sm   : 0 1px 4px rgba(0,0,0,.08);
-  --shadow-md   : 0 4px 20px rgba(0,0,0,.14);
-  --shadow-lg   : 0 8px 40px rgba(0,0,0,.18);
+  --text2       : #5f5f66;
+  --text3       : #8e8e95;
+  --text4       : #b3b3b9;
+
+  --row-even    : rgba(116,116,128,.035);
+  --row-hover   : rgba(116,116,128,.075);
+  --row-sel     : var(--accent);
+  --row-sel-txt : #ffffff;
+  --row-sel-dim : rgba(116,116,128,.16);  /* selection when list isn't focused */
+  --header-bg   : var(--bg);
+  --tb-bg       : rgba(255,255,255,.82);
+  --sb-bg       : var(--bg);
+  --bar-track   : rgba(116,116,128,.13);
+
+  /* data palette */
+  --d1          : #ff5b3a;
+  --d1b         : #ff7a52;
+  --d2          : #f5a524;
+  --d2b         : #f8bb4d;
+  --d3          : #2f6bff;
+  --d3b         : #4d86ff;
+  --d4          : #c3c9d4;
+  --d4b         : #d0d5de;
+  --d-ink       : #ffffff;
+  --d-ink-light : #3a2a07;               /* label on amber */
+  --d-ink-slate : #2b3240;               /* label on slate */
+
+  --shadow-xs   : 0 1px 1px rgba(0,0,0,.04), 0 0 0 .5px rgba(0,0,0,.06);
+  --shadow-sm   : 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04), 0 0 0 .5px rgba(0,0,0,.06);
+  --shadow-md   : 0 4px 12px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.08);
+  --shadow-lg   : 0 10px 30px rgba(0,0,0,.10), 0 30px 80px rgba(0,0,0,.16), 0 0 0 .5px rgba(0,0,0,.10);
+
+  --radius-xs   : 5px;
+  --radius-sm   : 7px;
   --radius      : 10px;
-  --font        : -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
-  --row-h       : 26px;
+  --radius-lg   : 14px;
+  --radius-xl   : 20px;
+
+  --font        : -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono   : ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --ease-out    : cubic-bezier(.22,1,.36,1);       /* settles softly */
+  --ease-spring : cubic-bezier(.34,1.36,.64,1);    /* tiny overshoot */
+  --ease-io     : cubic-bezier(.65,0,.35,1);
+
+  --row-h       : 30px;
+  --sidebar-w   : 228px;
+  --toolbar-h   : 54px;
 }
 
-/* ── Explicit dark override ──────────────────────────────────────────────── */
+/* ── Dark tokens ─────────────────────────────────────────────────────────── */
 html.theme-dark {
+  color-scheme: dark;
+  --accent      : #2f8bff;
+  --accent-h    : #4a9bff;
+  --accent-soft : rgba(47,139,255,.18);
+  --accent-ring : rgba(47,139,255,.40);
+  --danger      : #ff5a4f;
+  --danger-soft : rgba(255,90,79,.14);
+  --success     : #32c77c;
+  --warning     : #f0a92b;
+
   --bg          : #1c1c1e;
-  --surface     : #2c2c2e;
-  --surface2    : #3a3a3c;
-  --border      : #3a3a3c;
+  --surface     : #242426;
+  --surface2    : #2a2a2d;
+  --surface3    : #333336;
+  --sidebar-bg  : #232325;
+  --sidebar-tint: rgba(30,30,32,.38);
+  --fill        : rgba(120,120,128,.26);
+  --fill2       : rgba(120,120,128,.18);
+  --fill3       : rgba(120,120,128,.10);
+  --border      : rgba(255,255,255,.10);
+  --separator   : rgba(255,255,255,.07);
   --text        : #f5f5f7;
-  --text2       : #aeaeb2;
-  --text3       : #636366;
-  --row-even    : #222224;
-  --row-hover   : #1e2d44;
-  --row-sel     : #1a3a60;
-  --row-sel-txt : #93c5fd;
-  --header-bg   : #2a2a2c;
-  --tb-bg       : rgba(28,28,30,.92);
-  --sb-bg       : #1c1c1e;
-  --bar-track   : #3a3a3c;
+  --text2       : #a8a8ae;
+  --text3       : #77777e;
+  --text4       : #55555b;
+
+  --row-even    : rgba(255,255,255,.022);
+  --row-hover   : rgba(255,255,255,.05);
+  --row-sel-dim : rgba(255,255,255,.10);
+  --header-bg   : var(--bg);
+  --tb-bg       : rgba(28,28,30,.82);
+  --sb-bg       : var(--bg);
+  --bar-track   : rgba(255,255,255,.08);
+
+  --d1          : #ff6247;
+  --d1b         : #ff7d60;
+  --d2          : #f2a93a;
+  --d2b         : #f5bb5c;
+  --d3          : #3d7bff;
+  --d3b         : #5a8fff;
+  --d4          : #4a5262;
+  --d4b         : #545d6e;
+  --d-ink-slate : #e8ebf1;
+
+  --shadow-xs   : 0 0 0 .5px rgba(255,255,255,.08);
+  --shadow-sm   : 0 1px 2px rgba(0,0,0,.3), 0 0 0 .5px rgba(255,255,255,.07);
+  --shadow-md   : 0 8px 24px rgba(0,0,0,.35), 0 0 0 .5px rgba(255,255,255,.09);
+  --shadow-lg   : 0 20px 60px rgba(0,0,0,.55), 0 0 0 .5px rgba(255,255,255,.10);
 }
 
-/* ── Auto dark (respects system preference unless explicit class is set) ── */
+/* ── Auto dark: same values, used unless the user forced Light ───────────── */
 @media (prefers-color-scheme: dark) {
   html:not(.theme-light) {
+    color-scheme: dark;
+    --accent      : #2f8bff;
+    --accent-h    : #4a9bff;
+    --accent-soft : rgba(47,139,255,.18);
+    --accent-ring : rgba(47,139,255,.40);
+    --danger      : #ff5a4f;
+    --danger-soft : rgba(255,90,79,.14);
+    --success     : #32c77c;
+    --warning     : #f0a92b;
+
     --bg          : #1c1c1e;
-    --surface     : #2c2c2e;
-    --surface2    : #3a3a3c;
-    --border      : #3a3a3c;
+    --surface     : #242426;
+    --surface2    : #2a2a2d;
+    --surface3    : #333336;
+    --sidebar-bg  : #232325;
+    --sidebar-tint: rgba(30,30,32,.38);
+    --fill        : rgba(120,120,128,.26);
+    --fill2       : rgba(120,120,128,.18);
+    --fill3       : rgba(120,120,128,.10);
+    --border      : rgba(255,255,255,.10);
+    --separator   : rgba(255,255,255,.07);
     --text        : #f5f5f7;
-    --text2       : #aeaeb2;
-    --text3       : #636366;
-    --row-even    : #222224;
-    --row-hover   : #1e2d44;
-    --row-sel     : #1a3a60;
-    --row-sel-txt : #93c5fd;
-    --header-bg   : #2a2a2c;
-    --tb-bg       : rgba(28,28,30,.92);
-    --sb-bg       : #1c1c1e;
-    --bar-track   : #3a3a3c;
+    --text2       : #a8a8ae;
+    --text3       : #77777e;
+    --text4       : #55555b;
+
+    --row-even    : rgba(255,255,255,.022);
+    --row-hover   : rgba(255,255,255,.05);
+    --row-sel-dim : rgba(255,255,255,.10);
+    --header-bg   : var(--bg);
+    --tb-bg       : rgba(28,28,30,.82);
+    --sb-bg       : var(--bg);
+    --bar-track   : rgba(255,255,255,.08);
+
+    --d1          : #ff6247;
+    --d1b         : #ff7d60;
+    --d2          : #f2a93a;
+    --d2b         : #f5bb5c;
+    --d3          : #3d7bff;
+    --d3b         : #5a8fff;
+    --d4          : #4a5262;
+    --d4b         : #545d6e;
+    --d-ink-slate : #e8ebf1;
+
+    --shadow-xs   : 0 0 0 .5px rgba(255,255,255,.08);
+    --shadow-sm   : 0 1px 2px rgba(0,0,0,.3), 0 0 0 .5px rgba(255,255,255,.07);
+    --shadow-md   : 0 8px 24px rgba(0,0,0,.35), 0 0 0 .5px rgba(255,255,255,.09);
+    --shadow-lg   : 0 20px 60px rgba(0,0,0,.55), 0 0 0 .5px rgba(255,255,255,.10);
   }
 }

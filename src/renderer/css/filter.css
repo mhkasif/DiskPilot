@@ -1,79 +1,51 @@
 /* ── Filter Bar ──────────────────────────────────────────────────────────── */
 #filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 21px 6px 20px;
+  background: var(--bg);
   flex-shrink: 0;
 }
-
-#filter-bar.hidden {
-  display: none !important;
-}
+#filter-bar.hidden { display: none !important; }
 
 .filter-input-wrap {
-  position: relative;
-  flex: 1;
-  display: flex;
-  align-items: center;
+  position: relative; flex: 1; max-width: 520px;
+  display: flex; align-items: center;
 }
-
 .filter-icon {
-  position: absolute;
-  left: 10px;
-  width: 14px;
-  height: 14px;
-  fill: var(--text3);
-  pointer-events: none;
+  position: absolute; left: 10px;
+  width: 14px; height: 14px;
+  color: var(--text3); pointer-events: none;
 }
-
 .filter-input {
-  width: 100%;
-  padding: 5px 10px 5px 30px;
-  font-size: 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  width: 100%; height: 30px;
+  padding: 0 30px 0 31px;
+  font: inherit; font-size: 12.5px;
+  border: 0; border-radius: var(--radius-sm);
+  background: var(--fill2);
+  color: var(--text); outline: none;
+  transition: background-color .2s var(--ease-out), box-shadow .2s var(--ease-out);
 }
-
+.filter-input::placeholder { color: var(--text3); }
+.filter-input:hover { background: var(--fill); }
 .filter-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.2);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-ring);
 }
 
 .filter-clear-btn {
-  position: absolute;
-  right: 8px;
-  background: none;
-  border: none;
-  color: var(--text3);
-  cursor: pointer;
-  padding: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
+  position: absolute; right: 7px;
+  width: 16px; height: 16px; border: none; border-radius: 50%;
+  background: var(--text4); color: var(--bg);
+  font-size: 8px; font-weight: 700; line-height: 1;
+  cursor: default; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  animation: pop .3s var(--ease-spring);
 }
+.filter-clear-btn:hover { background: var(--text3); }
 
-.filter-clear-btn:hover {
-  color: var(--text);
-  background: var(--surface2);
-}
-
-.filter-syntax-hint {
-  font-size: 11px;
-  color: var(--text3);
-  white-space: nowrap;
-}
-
+.filter-syntax-hint { display: flex; gap: 6px; font-size: 11px; color: var(--text3); white-space: nowrap; }
 .filter-syntax-hint code {
-  background: var(--surface2);
-  padding: 1px 4px;
-  border-radius: 3px;
-  font-family: monospace;
+  background: var(--fill3); color: var(--text2);
+  padding: 2px 7px; border-radius: 999px;
+  font-family: var(--font-mono); font-size: 10.5px;
 }

@@ -1,36 +1,41 @@
 /* ── Column width tokens (overridden by JS on drag) ──────────────────────── */
 :root {
-  --col-bar    : 160px;
-  --col-size   : 86px;
-  --col-alloc  : 100px;
-  --col-files  : 74px;
-  --col-folders: 84px;
-  --col-mtime  : 138px;
+  --col-bar    : 170px;
+  --col-size   : 92px;
+  --col-alloc  : 96px;
+  --col-files  : 78px;
+  --col-folders: 78px;
+  --col-mtime  : 126px;
 }
 
 /* ── Column headers ──────────────────────────────────────────────────────── */
 .grid-header {
   display: flex; align-items: stretch;
-  height: 28px; flex-shrink: 0;
-  background: var(--header-bg); border-bottom: 1px solid var(--border);
+  height: 30px; flex-shrink: 0;
+  margin: 0 21px 0 10px; padding: 0;
+  background: var(--header-bg);
+  box-shadow: 0 .5px 0 var(--separator);
   position: sticky; top: 0; z-index: 50;
 }
+/* Hidden header takes no room (JS toggles visibility) */
+.grid-header[style*="hidden"] { display: none; }
+
 .gh-cell {
   position: relative;
-  display: flex; align-items: center; padding: 0 8px;
-  font-size: 11px; font-weight: 600; color: var(--text2);
-  text-transform: uppercase; letter-spacing: .3px;
-  border-right: 1px solid var(--border);
+  display: flex; align-items: center; gap: 4px; padding: 0 8px;
+  font-size: 11.5px; font-weight: 500; color: var(--text3);
   white-space: nowrap; overflow: hidden;
+  transition: color .15s;
 }
-.gh-cell:last-child { border-right: none; }
-.gh-cell.sortable { cursor: pointer; }
-.gh-cell.sortable:hover { background: var(--surface2); }
-.gh-cell.active { color: var(--accent); }
-.sort-arrow { margin-left: 3px; font-size: 9px; opacity: .8; min-width: 8px; display: inline-block; }
+.gh-cell.sortable { cursor: default; }
+.gh-cell.sortable:hover { color: var(--text); }
+.gh-cell.active { color: var(--text); font-weight: 600; }
+.sort-arrow {
+  font-size: 8px; color: var(--text3); min-width: 8px; display: inline-block;
+  transform: translateY(-.5px) scaleX(1.2);
+}
 
-/* Column widths – use CSS variables so JS can resize them */
-.gh-name    { flex: 1; min-width: 160px; }
+.gh-name    { flex: 1; min-width: 220px; padding-left: 28px; }
 .gh-bar     { width: var(--col-bar);     flex-shrink: 0; }
 .gh-size    { width: var(--col-size);    flex-shrink: 0; justify-content: flex-end; }
 .gh-alloc   { width: var(--col-alloc);   flex-shrink: 0; justify-content: flex-end; }
@@ -40,15 +45,15 @@
 
 /* ── Resize handles ──────────────────────────────────────────────────────── */
 .col-resize-handle {
-  position: absolute; right: -3px; top: 0; bottom: 0; width: 6px;
+  position: absolute; right: -3px; top: 0; bottom: 0; width: 7px;
   cursor: col-resize; z-index: 10;
 }
 .col-resize-handle::after {
   content: ''; position: absolute;
-  left: 50%; top: 20%; bottom: 20%;
-  width: 2px; transform: translateX(-50%);
-  background: transparent; border-radius: 1px;
-  transition: background .15s;
+  left: 50%; top: 30%; bottom: 30%;
+  width: 1px; transform: translateX(-50%);
+  background: var(--separator);
+  transition: background .15s, top .2s var(--ease-out), bottom .2s var(--ease-out);
 }
 .col-resize-handle:hover::after,
-.col-resize-handle.dragging::after { background: var(--accent); opacity: .6; }
+.col-resize-handle.dragging::after { background: var(--accent); top: 15%; bottom: 15%; width: 2px; }

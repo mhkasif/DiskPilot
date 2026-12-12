@@ -21,6 +21,8 @@ import { renderJunkPanel } from './junk.js';
 import { renderFileTypesPanel } from './filetypes.js';
 import { renderTop100Panel, renderForgottenPanel } from './toplist.js';
 import { renderSnapshotsPanel } from './snapshots.js';
+import { setupShell } from './shell.js';
+import { setupHints } from './hint.js';
 
 async function init() {
   loadSettings();
@@ -54,6 +56,8 @@ async function init() {
   setupFilterBar();
   setupToolsMenu();
   setupUpdateUI();
+  await setupShell().catch(err => console.error("Shell setup failed:", err));
+  setupHints();
 
   const saved = sessionStorage.getItem('dt-lastPath');
   if (saved) el.pathInput.value = saved;

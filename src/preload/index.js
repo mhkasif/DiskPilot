@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('dt', {
   // ── platform ───────────────────────────────────────────────────────────────
   platform: process.platform,
   appVersion: ipcRenderer.sendSync('app:version'),
+  setTheme  : (t) => ipcRenderer.send('theme:set', t),
 
   // ── filesystem ────────────────────────────────────────────────────────────
   getDrives    : ()  => ipcRenderer.invoke('fs:drives'),

@@ -4,13 +4,35 @@ html, body {
   height: 100%; overflow: hidden;
   font-family: var(--font);
   font-size: 13px;
+  line-height: 1.38;
+  letter-spacing: -.003em;
   color: var(--text);
-  background: var(--bg);
+  background: var(--sidebar-bg);
   user-select: none;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv05", "ss01";
 }
 
-body { display: flex; flex-direction: column; }
+/* macOS: the window carries a native sidebar material; let it show through */
+body.vibrant, html:has(body.vibrant) { background: transparent; }
+
+button { font: inherit; color: inherit; }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: none; box-shadow: 0 0 0 3px var(--accent-ring);
+}
+[hidden] { display: none !important; }
+
+/* ── Shell: sidebar | workspace ──────────────────────────────────────────── */
+.app-shell { display: flex; height: 100%; }
+
+.workspace {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  position: relative;
+  box-shadow: -.5px 0 0 var(--border);
+}
 
 /* ── Main content ────────────────────────────────────────────────────────── */
 .main-content {
@@ -18,5 +40,31 @@ body { display: flex; flex-direction: column; }
   display: flex; flex-direction: column; background: var(--bg);
 }
 
-/* ── Win32: hide macOS traffic-light spacer ──────────────────────────────── */
-body.win32 .traffic-light-spacer { display: none; }
+/* Each view eases in whenever it is shown (display none → flex restarts the animation) */
+.tree-wrap, .chart-wrap, #feature-panel, .state-panel, .onboarding-screen {
+  animation: view-in .42s var(--ease-out) both;
+}
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(6px) scale(.995); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* While the window is being resized, charts are redrawn every frame: no entrance motion then */
+body.is-resizing *, body.is-resizing *::before, body.is-resizing *::after { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ── Shared scrollbars: thin overlay-style ───────────────────────────────── */
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--fill); border-radius: 8px;
+  border: 3px solid transparent; background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text4); background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* ── Win32/Linux: no traffic lights, so the sidebar needs no title gap ───── */
+body.win32 .sidebar-titlebar, body.linux .sidebar-titlebar { height: 14px; }

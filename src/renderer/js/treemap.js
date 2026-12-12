@@ -189,10 +189,10 @@ function _render() {
 
   // Gradient defs
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-  _addGrad(defs, 'tm-g1', '#ef4444', '#f97316');
-  _addGrad(defs, 'tm-g2', '#f59e0b', '#fbbf24');
-  _addGrad(defs, 'tm-g3', '#3b82f6', '#60a5fa');
-  _addGrad(defs, 'tm-g4', '#10b981', '#34d399');
+  _addGrad(defs, 'tm-g1', '#ff5b3a', '#ff7a52');
+  _addGrad(defs, 'tm-g2', '#f5a524', '#f8bb4d');
+  _addGrad(defs, 'tm-g3', '#2f6bff', '#4d86ff');
+  _addGrad(defs, 'tm-g4', '#c3c9d4', '#d0d5de');
   svg.appendChild(defs);
 
   for (const cell of cells) {

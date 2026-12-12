@@ -26,5 +26,6 @@ export function applyTheme(theme) {
     btn.classList.toggle('active', btn.dataset.theme === theme);
   }
   updateLogoImages();
+  window.dt?.setTheme?.(theme);
   saveSettings();
 }
