@@ -128,8 +128,11 @@ jobs:
             --notes "## DiskPilot $TAG
 
           **What's New in $TAG:**
-          - 📝 **Installation Guides:** Bundled \`INSTALL_GUIDE.md\` alongside DMG, AppImage, and other release formats.
-          - 🛠️ Minor bug fixes and improvements.
+          - ✨ **All-new design:** a translucent sidebar with your locations, clean-up tools and insights, plus a summary card of the current scan.
+          - 🗂️ **One-click views:** switch between List, Treemap, Bars and Donut from a single control.
+          - 🎨 **Colour that means size:** the biggest items stand out the same way in every view.
+          - 💬 **Hover hints:** every button explains what it does, with its keyboard shortcut.
+          - 🌗 Refreshed welcome screen, scanning screen, Settings and Light/Dark themes.
 
           ### Downloads
           | Platform | File |
