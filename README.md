@@ -45,7 +45,7 @@ No account. No subscription. Your files never leave your computer.
 
 - **Deep scan** — recursively walks any drive or folder, with live current path, size found, scan rate and ETA. Cancel any time.
 - **Accurate totals** — sizes come from allocated blocks (the same numbers as `du`), and hard-linked files are counted once.
-- **Tree view** — virtual scrolling for millions of rows; sortable **Size, Allocated, Files, Folders, Last Modified** columns; resizable columns that remember their width; color-coded size bars.
+- **Tree view** — virtual scrolling for millions of rows; sortable **Size, On Disk, Files, Folders, Modified** columns; resizable columns that remember their width; color-coded size bars.
 - **Treemap** — squarified layout; click to drill into any folder, breadcrumbs to climb back out.
 - **Bar chart & pie chart** — rank the biggest items in a folder or see each one's share.
 - **Search & filter** — by name, `ext:mp4`, minimum size `>500MB`, or regex `/\.log$/`.
@@ -59,7 +59,7 @@ No account. No subscription. Your files never leave your computer.
 - **Context menu** — Open, Show in Finder / Explorer, Copy Path, Delete.
 - **Quick Look** — press Space to preview on macOS (opens in the default app on Windows/Linux).
 
-### Six tools (Tools menu)
+### Six tools (in the sidebar)
 
 | Tool | What it does |
 | --- | --- |
