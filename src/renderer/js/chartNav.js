@@ -64,17 +64,17 @@ export function buildBreadcrumb(container, chain, onPick) {
   });
 }
 
-// Context menu on a chart item: same menu as the tree, but without Delete (charts do not
-// re-render after a delete). Items without a path (the pie's "Other" slice) get no menu.
-// The menu keeps its own target and never touches the tree selection: a chart can go stale
-// after a delete, so the tree's Delete key / button must not see this node.
+// Context menu on a chart item: the tree's menu, acting on exactly the right-clicked node
+// (Delete included; the chart redraws afterwards). Items without a path (the pie's "Other"
+// slice) get no menu. The menu keeps its own target and never touches the tree selection, so
+// the tree's Delete key / button never act on a node picked in a chart.
 export function chartContextMenu(e, node) {
   if (!node || !node.path) {
     e.preventDefault(); e.stopPropagation();   // no browser menu, and no stale chart menu left open
     hideCtx();
     return;
   }
-  showCtx(e, node, { hideDelete: true, target: node });
+  showCtx(e, node, { target: node });
 }
 
 export const CHART_VIEWS = ['treemap', 'barchart', 'piechart'];

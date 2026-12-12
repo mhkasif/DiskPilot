@@ -917,33 +917,41 @@ function chunkDt(tree, { snapshotMs, liveRoot, partial, before, after } = {}) {
 }
 const tierCells = () => walk(el.treemapContainer, n => [...n.classes].some(c => /^tm-t\d$/.test(c)));
 const crumbTexts = () => el.chartBreadcrumb.children.filter(c => c.classes.has('crumb')).map(c => c.textContent);
-function assertTreemapLanding(label) {
+function assertListLanding(label) {
   assert.ok(S.tree, label + ': tree set');
-  assert.equal(S.currentView, 'treemap', label);
-  assert.equal(el.chartWrap.style.display, 'flex', label);
-  assert.equal(el.treeWrap.style.display, 'none', label);
+  assert.equal(S.currentView, 'tree', label);
+  assert.equal(el.treeWrap.style.display, 'flex', label);
+  assert.equal(el.chartWrap.style.display, 'none', label);
   assert.equal(el.scanHeader.style.display, 'none', label);
   assert.ok(S.liveTree === null, label + ': liveTree cleared');
   assert.equal(walk(el.treemapContainer, hasCls('tm-live')).length, 0, label);
   assert.equal(S.scanning, false, label);
 }
+// What the toolbar's Treemap button does.
+function openTreemap() {
+  S.currentView = 'treemap';
+  tm.initTreemap(); scan.showState('chart'); tm.renderTreemap();
+}
 
-test('handover: a finished scan after a live view lands in the treemap at the scan root, tier-coloured, not live', async () => {
+test('handover: a finished scan after a live view lands in the list; the treemap then opens at the scan root, tier-coloured, not live', async () => {
   await start();
   chunkDt(FLAT(), { snapshotMs: 1000, liveRoot: '/r' });
   await scan.triggerScan('/r');
   assert.deepEqual(fed, [{ accepted: true, shown: 'flex', live: 1 }], 'the live view was up before the end');
-  assertTreemapLanding('finished');
+  assertListLanding('finished');
+  openTreemap();
   assert.ok(tierCells().length > 0, 'tier classes present');
+  assert.equal(walk(el.treemapContainer, hasCls('tm-live')).length, 0);
   assert.equal(S.viewPath, null);
 });
 
-test('handover: result first, no snapshot at all, still lands in the treemap at the scan root', async () => {
+test('handover: result first, no snapshot at all, still lands in the list with the charts at the scan root', async () => {
   await start();
   chunkDt(FLAT());
   await scan.triggerScan('/r');
   assert.deepEqual(fed, []);
-  assertTreemapLanding('no snapshot');
+  assertListLanding('no snapshot');
+  openTreemap();
   assert.ok(tierCells().length > 0);
   assert.equal(S.viewPath, null);
 });
@@ -953,7 +961,7 @@ test('handover: result first on a single-child tree opens at the child (rule tak
   chunkDt(SINGLE());
   await scan.triggerScan('/r');
   assert.deepEqual(fed, []);
-  assertTreemapLanding('single child');
+  assertListLanding('single child');
   assert.equal(S.viewPath, '/r/only');
 });
 
@@ -962,7 +970,7 @@ test('handover: a snapshot that arrived before 300 ms but never switched still g
   chunkDt(SINGLE(), { snapshotMs: 100, liveRoot: '/r/only' });
   await scan.triggerScan('/r');
   assert.deepEqual(fed, [{ accepted: true, shown: 'none', live: 0 }]);
-  assertTreemapLanding('early snapshot');
+  assertListLanding('early snapshot');
   assert.equal(S.viewPath, '/r/only');
 });
 
@@ -971,8 +979,9 @@ test('handover: single-child live root sets the chart folder to the live root an
   chunkDt(SINGLE(), { snapshotMs: 1000, liveRoot: '/r/only' });
   await scan.triggerScan('/r');
   assert.deepEqual(fed, [{ accepted: true, shown: 'flex', live: 1 }]);
-  assertTreemapLanding('live root');
+  assertListLanding('live root');
   assert.equal(S.viewPath, '/r/only');
+  openTreemap();
   assert.deepEqual(crumbTexts(), ['r', 'only']);
 });
 
@@ -982,17 +991,17 @@ test("handover: live root equal to the scan root leaves a rescan's chart folder 
   chunkDt(dir('/r', [dir('/r/a', [file('/r/a/x', 5)]), file('/r/b', 7)]), { snapshotMs: 1000, liveRoot: '/r' });
   await scan.triggerScan('/r');
   assert.deepEqual(fed, [{ accepted: true, shown: 'flex', live: 1 }]);
-  assertTreemapLanding('rescan');
+  assertListLanding('rescan');
   assert.equal(S.viewPath, '/r/a');
 });
 
-test('handover: a cancelled (partial) result lands in the treemap, and a partial tree with one visited child and no snapshot keeps the chart folder', async () => {
+test('handover: a cancelled (partial) result lands in the list, and a partial tree with one visited child and no snapshot keeps the chart folder', async () => {
   await start();
   chunkDt(SINGLE(), { partial: true });
   await scan.triggerScan('/r');
   assert.deepEqual(fed, []);
   assert.equal(S.partial, true, 'control: the result is partial');
-  assertTreemapLanding('partial');
+  assertListLanding('partial');
   assert.equal(S.viewPath, null);
 });
 
@@ -1013,7 +1022,7 @@ test('handover: a late snapshot after the end is ignored', async () => {
   await start();
   chunkDt(FLAT(), { snapshotMs: 1000 });
   await scan.triggerScan('/r');
-  assertTreemapLanding('before the late snapshot');
+  assertListLanding('before the late snapshot');
   const before = el.treemapContainer.children.length;
   const kids = walk(el.treemapContainer, () => true).length;
   assert.equal(feed(lastId, 1000), false);
@@ -1029,7 +1038,7 @@ test('handover: a cancelled single-child scan with a snapshot opens at the live 
   await scan.triggerScan('/r');
   assert.deepEqual(fed, [{ accepted: true, shown: 'flex', live: 1 }]);
   assert.equal(S.partial, true);
-  assertTreemapLanding('cancelled');
+  assertListLanding('cancelled');
   assert.equal(S.viewPath, '/r/only');
 });
 
@@ -1103,12 +1112,13 @@ test('handover: the final treemap starts without the zoom of the live view', asy
     await scan.triggerScan('/r');
     assert.deepEqual(fed, [{ accepted: true, shown: 'flex', live: 1 }]);
     assert.ok(String(liveTransform).includes('scale(1.12)'), 'control: the live svg was zoomed: ' + liveTransform);
-    assertTreemapLanding('zoom');
+    assertListLanding('zoom');
+    openTreemap();
     assert.equal(svgOf().style.transform, 'translate(0px, 0px) scale(1)');
   } finally { tm.initTreemap(); }
 });
 
-test('handover: a drawing error at the end leaves the finished status and the event in place', async () => {
+test('handover: the end of a scan draws no chart, so a broken chart cannot stop the finished status or the event', async () => {
   await start();
   const c = el.treemapContainer, orig = c.getBoundingClientRect;
   chunkDt(FLAT(), {
@@ -1116,11 +1126,12 @@ test('handover: a drawing error at the end leaves the finished status and the ev
     after: () => { c.getBoundingClientRect = () => { throw new Error('draw'); }; },
   });
   try {
-    await assert.rejects(scan.triggerScan('/r'), /draw/);
+    await scan.triggerScan('/r');
   } finally { c.getBoundingClientRect = orig; }
   assert.deepEqual(fed, [{ accepted: true, shown: 'flex', live: 1 }], 'the live view was up');
   assert.ok(S.tree, 'the tree is set');
   assert.equal(S.scanning, false);
+  assert.equal(S.currentView, 'tree');
   assert.equal(statusLog.at(-1), 'Scan complete');
   assert.equal(tracked.filter(([n]) => n === 'scan_complete').length, 1);
 });

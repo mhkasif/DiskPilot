@@ -7,7 +7,7 @@ import { rebuildTree, countNodes } from './treeTransfer.js';
 import { PARTIAL_BANNER_TEXT, scanDoneStatus } from './partial.js';
 import { progressView } from './progress.js';
 import { shouldGoLive, liveViewPath } from './liveView.js';
-import { renderLive, resetLive, initTreemap, renderTreemap } from './treemap.js';
+import { renderLive, resetLive, initTreemap } from './treemap.js';
 
 export const STOP_NOTICE_MS = 3000;
 export const STOPPING_TEXT  = 'Stopping…';
@@ -189,14 +189,15 @@ export async function triggerScan(dirPath) {
   rebuildRows();
   VS.update();
 
-  // After every scan the landing view is the treemap at the scan root. A scan whose live root was a
-  // single child opens at that child; the last snapshot knows it even when the live view never opened.
+  // After every scan the landing view is the list. The charts keep their folder for when they are
+  // opened: a scan whose live root was a single child opens there; the last snapshot knows it even
+  // when the live view never opened.
   const vp = liveViewPath({ snapshotLiveRoot: S.liveTree && S.liveTree.liveRoot, tree: S.tree, partial: !!S.partial, rootPath: S.rootPath });
   if (vp) S.viewPath = vp;
   endLive();
-  S.currentView = 'treemap';
+  el.treemapContainer.innerHTML = '';   // drop the live drawing; the charts draw fresh when opened
   initTreemap();
-  showState('chart');
+  showState('tree');
 
   const elapsed = ((Date.now() - S.scanStart) / 1000).toFixed(1);
   updateStatusBar(scanDoneStatus(S.partial), p, S.tree.size, S.tree.files, S.tree.folders, elapsed);
@@ -207,9 +208,6 @@ export async function triggerScan(dirPath) {
     files: S.tree.files,
     elapsed_seconds: elapsed
   });
-
-  // Last on purpose: a drawing error must not leave the status bar on "Loading results…" or skip the event.
-  renderTreemap();
 }
 
 export function cancelScan() {

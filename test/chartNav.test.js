@@ -412,14 +412,14 @@ const noSelectionChange = () => {
   assert.equal(el.btnDelete.disabled, false);
 };
 
-test('treemap tile: right-click opens the menu, Delete hidden, no drill, tree selection untouched', () => {
+test('treemap tile: right-click opens the menu with Delete, no drill, tree selection untouched', () => {
   fresh();
   tm.renderTreemap();
   const e = treemapCell('a').fire('contextmenu');
   assert.equal(e.defaultPrevented, true);
   assert.equal(el.ctxMenu.style.display, 'block');
-  assert.equal(el.ctxMenu.del.style.display, 'none');
-  assert.equal(el.ctxMenu.sep.style.display, 'none');
+  assert.notEqual(el.ctxMenu.del.style.display, 'none');
+  assert.notEqual(el.ctxMenu.sep.style.display, 'none');
   noSelectionChange();
   assert.equal(S.viewPath, null);                      // no drill
   assert.equal(currentCrumb(), 'r');
@@ -439,14 +439,36 @@ test('treemap file tile gets the menu too; actions hit exactly the right-clicked
   noSelectionChange();
 });
 
-test('chart menu "delete" does nothing even if it were triggered', () => {
+test('chart menu "delete" deletes exactly the right-clicked node, not the tree selection', () => {
   fresh();
   ctx.setupContextMenu();
   tm.renderTreemap();
   S.selectedSet.add('/r/c');                           // a tree selection carried into the chart view
   treemapCell('a').fire('contextmenu');
   clickMenu('delete');
-  assert.deepEqual(dt.deleted, []);
+  assert.deepEqual(dt.deleted, [['/r/a']]);
+});
+
+test('a delete from a chart shrinks every folder above it, keeps other selections and redraws the chart', async () => {
+  fresh();
+  const fileops = await import(JS + 'fileops.js');
+  let redraws = 0;
+  fileops.onAfterDelete(() => { redraws++; });
+  el.btnShowFinder = new FakeEl('button'); el.sbPath = new FakeEl('span');
+  S.selectedSet.add('/r/c'); S.selected = '/r/c';
+  const keep = dt.deleteItems;
+  dt.deleteItems = async (p) => { dt.deleted.push(p); return { cancelled: false, deletedPaths: p }; };
+  try {
+    await fileops.deletePaths(['/r/a/b/g']);
+  } finally { dt.deleteItems = keep; fileops.onAfterDelete(null); }
+  assert.deepEqual(dt.deleted, [['/r/a/b/g']]);
+  const a = S.tree.children[0], b = a.children[0];
+  assert.equal(b.size, 50);                             // 57 - 7
+  assert.equal(a.size, 80);                             // 87 - 7
+  assert.equal(S.tree.size, 100);                       // 107 - 7
+  assert.deepEqual([...S.selectedSet], ['/r/c']);       // the tree selection was not what got deleted
+  assert.equal(S.selected, '/r/c');
+  assert.equal(redraws, 1);
 });
 
 test('chart menu target is dropped when the menu closes or a tree menu opens', () => {
@@ -527,7 +549,7 @@ test('bar row: right-click opens the chart menu without drilling or selecting', 
   const e = row.fire('contextmenu');
   assert.equal(e.defaultPrevented, true);
   assert.equal(el.ctxMenu.style.display, 'block');
-  assert.equal(el.ctxMenu.del.style.display, 'none');
+  assert.notEqual(el.ctxMenu.del.style.display, 'none');
   assert.equal(S.viewPath, null);
   noSelectionChange();
   clickMenu('copyPath');
@@ -542,7 +564,7 @@ test('pie segment and legend entry: right-click opens the chart menu without dri
   assert.ok(seg, 'pie segment has a contextmenu handler');
   const e1 = seg.fire('contextmenu');
   assert.equal(e1.defaultPrevented, true);
-  assert.equal(el.ctxMenu.del.style.display, 'none');
+  assert.notEqual(el.ctxMenu.del.style.display, 'none');
   clickMenu('copyPath');
   assert.deepEqual(dt.copied, ['/r/a']);
   const leg = walk(el.treemapContainer, hasCls('pc-legend-item'))[1];

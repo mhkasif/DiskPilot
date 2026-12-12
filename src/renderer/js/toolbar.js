@@ -84,6 +84,14 @@ export function setupToolbar() {
   });
 }
 
+// Redraw whichever chart is on screen (after the tree changed under it).
+export function renderCurrentChart() {
+  if (!S.tree) return;
+  if (S.currentView === 'treemap')  renderTreemap();
+  if (S.currentView === 'barchart') renderBarchart();
+  if (S.currentView === 'piechart') renderPiechart();
+}
+
 export async function browseScan() {
   const p = await window.dt.selectDir();
   if (p) { el.pathInput.value = p; triggerScan(p); }

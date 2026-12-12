@@ -57,8 +57,17 @@ export function setupDeleteProgress() {
   }
 }
 
+// Called after a delete changed the tree, so a chart view can redraw (set by app.js).
+let _afterDelete = null;
+export function onAfterDelete(fn) { _afterDelete = fn; }
+
 export async function deleteSelected() {
-  const paths = [...S.selectedSet];
+  return deletePaths([...S.selectedSet]);
+}
+
+// Delete exactly `paths`. The tree selection is cleared when it was what got deleted; a delete
+// from a chart (paths given) only drops the deleted paths from it.
+export async function deletePaths(paths, { fromSelection = sameAsSelection(paths) } = {}) {
   if (!paths.length) return;
 
   // ── Show loading state ──────────────────────────────────────────────────
@@ -90,16 +99,21 @@ export async function deleteSelected() {
   const deletedCount = (res.deletedPaths || []).length;
 
   // ── Clear selection & refresh list ──────────────────────────────────────
-  S.selectedSet.clear();
-  S.selected = null;
-  S.anchor   = null;
   el.btnDelete.classList.remove('deleting');
-  el.btnDelete.disabled     = true;
-  el.btnShowFinder.disabled = true;
-  el.sbPath.textContent     = '';
+  if (fromSelection) {
+    S.selectedSet.clear();
+    S.selected = null;
+    S.anchor   = null;
+  } else {
+    for (const p of res.deletedPaths || []) dropFromSelection(p);
+  }
+  el.btnDelete.disabled     = !S.selectedSet.size;
+  el.btnShowFinder.disabled = !S.selected;
+  if (!S.selected) el.sbPath.textContent = '';
 
   rebuildRows();
   VS.update();
+  if (deletedCount > 0) _afterDelete?.();
 
   // ── Status feedback ────────────────────────────────────────────────────
   if (lastError) {
@@ -114,18 +128,38 @@ export async function deleteSelected() {
   if (S.tree) updateStatusBar(scanDoneStatus(S.partial), S.rootPath, S.tree.size, S.tree.files, S.tree.folders);
 }
 
+function sameAsSelection(paths) {
+  return paths.length === S.selectedSet.size && paths.every(p => S.selectedSet.has(p));
+}
+
+// A deleted path also takes any selected items inside it.
+function dropFromSelection(p) {
+  const inside = q => q === p || q.startsWith(p + '/') || q.startsWith(p + '\\');
+  for (const q of [...S.selectedSet]) if (inside(q)) S.selectedSet.delete(q);
+  if (S.selected && inside(S.selected)) S.selected = null;
+  if (S.anchor && inside(S.anchor)) S.anchor = null;
+}
+
+// Removes the node at `p` and takes its size and counts off every folder above it,
+// up to the scan root, so totals and charts stay right.
 export function removeFromTree(p, node = S.tree) {
-  if (!node || !node.children) return false;
+  return _remove(p, node) !== null;
+}
+
+function _remove(p, node) {
+  if (!node || !node.children) return null;
   const idx = node.children.findIndex(c => c.path === p);
+  let rm = null;
   if (idx !== -1) {
-    const rm = node.children[idx];
-    node.size      -= rm.size;
-    node.allocated -= rm.allocated;
-    node.files     -= rm.files;
-    if (rm.isDir) node.folders -= 1 + rm.folders;
+    rm = node.children[idx];
     node.children.splice(idx, 1);
-    return true;
+  } else {
+    for (const c of node.children) if ((rm = _remove(p, c))) break;
+    if (!rm) return null;
   }
-  for (const c of node.children) if (removeFromTree(p, c)) return true;
-  return false;
+  node.size      -= rm.size || 0;
+  node.allocated -= rm.allocated || 0;
+  node.files     -= rm.files ?? (rm.isDir ? 0 : 1);
+  if (rm.isDir) node.folders -= 1 + (rm.folders || 0);
+  return rm;
 }

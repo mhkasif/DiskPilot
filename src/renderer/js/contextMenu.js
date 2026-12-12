@@ -1,14 +1,14 @@
 import { S, findNode } from './state.js';
 import { el } from './elements.js';
 import { selectPath } from './tree.js';
-import { deleteSelected } from './fileops.js';
+import { deleteSelected, deletePaths } from './fileops.js';
 import { flashStatus } from './statusBar.js';
 
 // Node the open menu acts on when it was opened from a chart (opts.target); null for the tree menu.
 let _target = null;
 
-// opts.hideDelete: chart views hide the Delete item (and its separator) because charts do not
-// re-render after a delete. Every call sets the state, so the tree view gets Delete back.
+// opts.hideDelete hides the Delete item (and its separator); every call sets the state, so a
+// later menu without it gets Delete back.
 export function showCtx(e, node, opts = {}) {
   e.preventDefault(); e.stopPropagation();
   for (const n of el.ctxMenu.querySelectorAll('[data-hide-in-chart]')) {
@@ -47,7 +47,7 @@ export function setupContextMenu() {
       case 'open'      : window.dt.openItem(node.path); break;
       case 'showInDir' : window.dt.showInDir(node.path); break;
       case 'copyPath'  : window.dt.copyPath(node.path); flashStatus('Path copied to clipboard'); break;
-      case 'delete'    : if (!fromChart) deleteSelected(); break;
+      case 'delete'    : if (fromChart) deletePaths([node.path]); else deleteSelected(); break;
     }
   });
 }
