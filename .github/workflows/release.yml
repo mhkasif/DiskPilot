@@ -132,6 +132,8 @@ jobs:
           - 🗂️ **One-click views:** switch between List, Treemap, Bars and Donut from a single control.
           - 🎨 **Colour that means size:** the biggest items stand out the same way in every view.
           - 💬 **Hover hints:** every button explains what it does, with its keyboard shortcut.
+          - 🗑️ **Delete from the charts:** right-click any tile, bar or slice to delete it; the chart and every folder total update right away.
+          - 📋 **Results open in the list:** a finished scan now shows the sorted list first.
           - 🌗 Refreshed welcome screen, scanning screen, Settings and Light/Dark themes.
 
           ### Downloads
