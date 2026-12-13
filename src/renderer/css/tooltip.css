@@ -42,3 +42,17 @@
   padding: 3px 5px;
 }
 body.is-resizing .hint { display: none; }
+/* Full text of a name or path that was cut short: wider, and long paths wrap anywhere. */
+.hint.hint-full { max-width: min(560px, calc(100vw - 16px)); }
+.hint.hint-full span { overflow-wrap: anywhere; }
+/* Hover card for treemap tiles: full name, size and path, wrapped instead of cut. */
+.tooltip.tooltip-rich {
+  max-width: min(420px, calc(100vw - 16px));
+  white-space: normal; overflow: visible;
+  font-family: var(--font); font-size: 12px; line-height: 1.35;
+  padding: 7px 10px;
+  box-shadow: 0 0 0 .5px var(--separator), var(--shadow-md);
+}
+.tooltip-rich .tt-name { font-weight: 600; overflow-wrap: anywhere; }
+.tooltip-rich .tt-meta { color: var(--text2); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tooltip-rich .tt-path { color: var(--text3); font-family: var(--font-mono); font-size: 10.5px; overflow-wrap: anywhere; margin-top: 3px; }

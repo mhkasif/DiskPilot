@@ -193,6 +193,16 @@
 /* ── Flat tables (Top 100 / Age / Category / Snapshots) ─────────────────── */
 .flat-table-wrap { width: 100%; overflow-x: auto; background: var(--surface); }
 .flat-table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+/* Wide tables keep a usable minimum width. When the window is narrower, the panel body scrolls sideways
+   (scrollbar at the bottom of the window, not of a 100-row table), so the card grows with the table
+   and clips instead of becoming a scroll container — which also lets the header row stay pinned. */
+.flat-table-wide { min-width: var(--table-min, 900px); }
+.panel-body:has(.flat-table-wide) { overflow-x: auto; }
+.panel-card:has(.flat-table-wide) { overflow: clip; min-width: min-content; }
+.panel-card:has(.flat-table-wide) .flat-table-wrap { overflow: visible; }
+.flat-table col.col-actions { width: 200px; }
+.flat-table .row-actions { display: flex; gap: 6px; }
+.flat-table .row-actions .panel-btn { flex-shrink: 0; }
 .flat-table th {
   height: 34px; padding: 0 12px;
   background: var(--surface);

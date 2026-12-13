@@ -42,14 +42,14 @@ export function renderTop100Panel() {
       <div class="panel-card">
         <div class="panel-card-body" style="padding:0;">
           <div class="flat-table-wrap">
-            <table class="flat-table">
+            <table class="flat-table flat-table-wide" style="--table-min: 960px;">
               <colgroup>
                 <col style="width: 55px;" />
-                <col style="width: 22%;" />
-                <col style="width: 38%;" />
+                <col style="width: 25%;" />
+                <col />
                 <col style="width: 90px;" />
                 <col style="width: 120px;" />
-                <col style="width: 150px;" />
+                <col class="col-actions" />
               </colgroup>
               <thead>
                 <tr>
@@ -70,7 +70,7 @@ export function renderTop100Panel() {
                     <td><strong>${fmt(file.size)}</strong></td>
                     <td>${fmtDate(file.mtime)}</td>
                     <td>
-                      <div style="display:flex; gap:6px;">
+                      <div class="row-actions">
                         <button class="panel-btn top-btn-reveal" data-path="${encodeURIComponent(file.path)}" title="Reveal in Tree">Tree</button>
                         <button class="panel-btn top-btn-finder" data-path="${encodeURIComponent(file.path)}" title="Show in Finder">Finder</button>
                         <button class="panel-btn panel-btn-danger top-btn-del" data-path="${encodeURIComponent(file.path)}" title="Delete">Delete</button>
@@ -131,7 +131,7 @@ export function renderForgottenPanel() {
       </div>
     </div>
     <div class="panel-body">
-      <div class="panel-card" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between;">
+      <div class="panel-card" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px;">
         <div>
           <strong>${currentTopFiles.length} forgotten files found</strong> (${fmt(totalForgottenBytes)} total)
         </div>
@@ -158,13 +158,13 @@ export function renderForgottenPanel() {
       <div class="panel-card">
         <div class="panel-card-body" style="padding:0;">
           <div class="flat-table-wrap">
-            <table class="flat-table">
+            <table class="flat-table flat-table-wide" style="--table-min: 900px;">
               <colgroup>
-                <col style="width: 22%;" />
-                <col style="width: 38%;" />
+                <col style="width: 25%;" />
+                <col />
                 <col style="width: 90px;" />
                 <col style="width: 140px;" />
-                <col style="width: 150px;" />
+                <col class="col-actions" />
               </colgroup>
               <thead>
                 <tr>
@@ -185,7 +185,7 @@ export function renderForgottenPanel() {
                       <td><strong>${fmt(file.size)}</strong></td>
                       <td>${fmtDate(accessTime)}</td>
                       <td>
-                        <div style="display:flex; gap:6px;">
+                        <div class="row-actions">
                           <button class="panel-btn top-btn-reveal" data-path="${encodeURIComponent(file.path)}" title="Reveal in Tree">Tree</button>
                           <button class="panel-btn top-btn-finder" data-path="${encodeURIComponent(file.path)}" title="Show in Finder">Finder</button>
                           <button class="panel-btn panel-btn-danger top-btn-del" data-path="${encodeURIComponent(file.path)}" title="Delete">Delete</button>

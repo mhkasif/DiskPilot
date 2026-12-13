@@ -14,9 +14,18 @@ body.vibrant .sidebar { background: var(--sidebar-tint); }
 
 .sidebar-nav {
   flex: 1; overflow-y: auto; overflow-x: hidden;
-  padding: 0 10px 12px;
+  padding: 0 2px 12px 10px;
+  scrollbar-gutter: stable;          /* 8px gutter + 2px padding = the same 10px edge as the left */
 }
-.sidebar-nav::-webkit-scrollbar { width: 0; }
+/* On short windows the list scrolls: a thin bar shows on hover so the hidden items can be found. */
+.sidebar-nav::-webkit-scrollbar { width: 8px; }
+.sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: transparent; border-radius: 4px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+.sidebar-nav:hover::-webkit-scrollbar-thumb { background-color: var(--fill); }
+.sidebar-nav:hover::-webkit-scrollbar-thumb:hover { background-color: var(--text3); }
 
 .nav-section { margin-bottom: 18px; }
 .nav-heading {
@@ -131,3 +140,11 @@ body.vibrant .scan-card { background: color-mix(in srgb, var(--surface) 72%, tra
 .scan-card-meta .leg i { width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0; }
 .scan-card-meta .leg span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
 .scan-card-meta .leg b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text3); }
+
+/* Short windows: the scan card keeps its name, size and bar, and drops the legend
+   (the status bar shows the totals), so more of the list above stays in view. */
+@media (max-height: 760px) {
+  .scan-card { padding: 10px 11px 10px; }
+  .scan-card-top { margin-bottom: 7px; }
+  .scan-card-meta { display: none; }
+}

@@ -1,6 +1,7 @@
 // Hover hints: one styled tooltip for every control, in place of the native title bubble.
 // The text comes from the control's title (moved aside while hovered so the native bubble
 // stays away), from data-tip, or from the table of descriptions below.
+// Text cut short with an ellipsis (file names, paths, legends…) shows in full in the same hint.
 
 const SHOW_DELAY = 420;   // first hint after resting on a control
 const WARM_MS    = 400;   // moving to the next control within this shows its hint at once
@@ -51,7 +52,26 @@ let suppressed = null;   // control that was clicked; no hint until the pointer 
 let timer = 0;
 let warmUntil = 0;
 
+// The element under the pointer, or one of its close ancestors, whose text is cut short with "…".
+// The folder list has its own path tooltip, and inputs show their text by scrolling.
+function truncatedAt(node) {
+  for (let n = node, i = 0; n && n.nodeType === 1 && i < 4; n = n.parentElement, i++) {
+    if (n.matches('input, textarea, select') || n.closest('#tree-scroll')) return null;
+    if (getComputedStyle(n).textOverflow === 'ellipsis' && n.scrollWidth > n.clientWidth + 1) return n;
+  }
+  return null;
+}
+
+const isControl = target => target.matches(CONTROLS);
+
+function fullText(target) {
+  const own = target.dataset.hintTitle || target.getAttribute('title');
+  if (own && own.trim()) return own.trim();
+  return target.textContent.replace(/\s+/g, ' ').trim();
+}
+
 function describe(target) {
+  if (!isControl(target)) return fullText(target);
   const own = target.dataset.tip || target.dataset.hintTitle || target.getAttribute('title');
   if (own && own.trim()) return own.trim();
   for (const [sel, text] of TIPS) {
@@ -111,6 +131,7 @@ function show(target) {
   const text = describe(target);
   if (!text) return;
   render(text);
+  tipEl.classList.toggle('hint-full', !isControl(target));
   tipEl.classList.remove('show');
   tipEl.hidden = false;
   place(target);
@@ -161,7 +182,7 @@ function leave() {
 }
 
 function onOver(e) {
-  const target = e.target.closest?.(CONTROLS) || null;
+  const target = e.target.closest?.(CONTROLS) || truncatedAt(e.target) || null;
   if (target === current) {
     // A title set by code while hovering would bring the native bubble back.
     if (target && target.hasAttribute('title')) {

@@ -1,6 +1,7 @@
 import { S } from './state.js';
 import { el } from './elements.js';
 import { fmt } from './format.js';
+import { showItemTip, moveItemTip, hideItemTip } from './tooltip.js';
 import { isIncomplete, markLabel } from './partial.js';
 import { resolveChain, setViewPath, buildBreadcrumb, chartContextMenu } from './chartNav.js';
 
@@ -79,6 +80,7 @@ function _setupZoom() {
   // Mouse wheel zoom – zooms toward cursor position
   c.addEventListener('wheel', e => {
     e.preventDefault();
+    hideItemTip();
     const rect     = c.getBoundingClientRect();
     const mx       = e.clientX - rect.left;
     const my       = e.clientY - rect.top;
@@ -151,6 +153,7 @@ function _render() {
   if (!S.tree) { if (S.scanning && S.liveTree) renderLive(S.liveTree); return; }
   const container = el.treemapContainer;
   container.innerHTML = '';
+  hideItemTip();   // the hovered tile may be gone without a mouseleave
   resetLive();   // the container no longer holds the live svg
   const chain = resolveChain();
   _root = chain.length ? chain[chain.length - 1] : null;
@@ -246,8 +249,20 @@ function _render() {
 
     g.addEventListener('contextmenu', e => {
       _isPanning = false; _panStart = null;   // a right-click is never a pan
+      hideItemTip();
       chartContextMenu(e, node);
     });
+
+    // Full name on hover: the label on the tile is shortened to fit, or hidden on small tiles.
+    const tip = {
+      name: markLabel(node.name, node),
+      meta: `${fmt(node.size)} · ${pct >= 0.1 ? pct.toFixed(1) : '<0.1'}%` +
+            (node.isDir && node.files != null ? ` · ${node.files.toLocaleString()} files` : ''),
+      path: node.path,
+    };
+    g.addEventListener('mouseenter', e => { if (!_isPanning) showItemTip(e, tip); });
+    g.addEventListener('mousemove',  e => { if (_isPanning) hideItemTip(); else moveItemTip(e); });
+    g.addEventListener('mouseleave', hideItemTip);
 
     svg.appendChild(g);
   }
