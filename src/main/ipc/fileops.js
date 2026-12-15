@@ -2,6 +2,24 @@
 const fs   = require('fs');
 const path = require('path');
 const { ipcMain, dialog, shell, clipboard, BrowserWindow } = require('electron');
+const { findProtected } = require('../protectedPaths');
+
+// Refuses the whole request when any path is protected, before anything is confirmed or removed.
+// Answers like a cancel, so every caller already handles it. True when the request was refused.
+async function refuseProtected(win, paths) {
+  const blocked = findProtected(paths);
+  if (!blocked.length) return false;
+  const lines = blocked.slice(0, 5).map(b => `• ${b.path} (${b.reason})`);
+  if (blocked.length > 5) lines.push(`…and ${blocked.length - 5} more`);
+  await dialog.showMessageBox(win, {
+    type   : 'error',
+    title  : 'Cannot Delete',
+    message: blocked.length === 1 ? 'DiskPilot will not delete this item.' : 'DiskPilot will not delete these items.',
+    detail : `${lines.join('\n')}\n\nNothing was deleted.`,
+    buttons: ['OK'],
+  });
+  return true;
+}
 
 // Advisory line for the delete confirm when selected folders were cut by a user cancel.
 function partialDeleteNote(n, total = 1) {
@@ -24,6 +42,7 @@ function registerFileopIpc() {
     if (!paths.length) return { ok: false, cancelled: true, deletedPaths: [], errors: [] };
 
     const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    if (await refuseProtected(win, paths)) return { ok: false, cancelled: true, deletedPaths: [], errors: [] };
 
     // Build message: "Delete 10 items?" with sample names
     const count = paths.length;
@@ -120,11 +139,13 @@ function registerFileopIpc() {
 
   // Single delete (for context menu / single-item callers)
   ipcMain.handle('fs:delete', async (_, itemPath) => {
+    const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    if (await refuseProtected(win, [itemPath])) return { ok: false, cancelled: true };
+
     const name  = path.basename(itemPath);
     let   isDir = false;
     try { isDir = (await fs.promises.lstat(itemPath)).isDirectory(); } catch (_) {}
 
-    const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
     const { response } = await dialog.showMessageBox(win, {
       type     : 'warning',
       title    : 'Confirm Delete',
