@@ -1,7 +1,7 @@
 {
   "name": "diskpilot",
   "productName": "DiskPilot",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "DiskPilot – free, open-source disk space analyzer for macOS, Windows and Linux",
   "author": {
     "name": "mhkasif",
