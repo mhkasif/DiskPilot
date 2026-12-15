@@ -30,10 +30,29 @@ async function getDirectorySize(dirPath, ctrl) {
   return total;
 }
 
-const TARGET_PROJECT_DIRS = new Set([
-  'node_modules', 'dist', '.next', 'build', 'target', '.gradle', 'DerivedData',
-  '.docker', '__pycache__', '.pytest_cache', '.turbo', 'vendor'
-]);
+// Folder name -> project files that, next to it, show the folder is regenerated build output.
+// null: the name alone is enough. A matched folder without such a file (a committed Go `vendor`,
+// a hand-made `build` folder of scripts) is still listed, but as 'caution', so it is not ticked.
+const ARTIFACT_RULES = {
+  node_modules   : ['package.json'],
+  '.next'        : ['package.json'],
+  dist           : ['package.json', 'pyproject.toml', 'setup.py'],
+  build          : ['package.json', 'build.gradle', 'build.gradle.kts', 'CMakeLists.txt', 'pyproject.toml', 'setup.py'],
+  target         : ['Cargo.toml', 'pom.xml'],
+  '.gradle'      : ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'],
+  vendor         : ['composer.json'],
+  DerivedData    : null,
+  __pycache__    : null,
+  '.pytest_cache': null,
+  '.turbo'       : null,
+};
+const TARGET_PROJECT_DIRS = new Set(Object.keys(ARTIFACT_RULES));
+
+function artifactBadge(name, siblingFiles) {
+  const manifests = ARTIFACT_RULES[name];
+  if (manifests === null) return 'safe';
+  return manifests.some(m => siblingFiles.has(m)) ? 'safe' : 'caution';
+}
 
 async function scanProjectArtifacts(rootDir, ctrl, sender, results) {
   if (ctrl.cancelled) return;
@@ -44,6 +63,8 @@ async function scanProjectArtifacts(rootDir, ctrl, sender, results) {
   } catch (_) {
     return;
   }
+
+  const siblingFiles = new Set(entries.filter(e => e.isFile()).map(e => e.name));
 
   for (const entry of entries) {
     if (ctrl.cancelled) break;
@@ -58,7 +79,7 @@ async function scanProjectArtifacts(rootDir, ctrl, sender, results) {
         path: fullPath,
         size,
         kind: entry.name,
-        badge: 'safe'
+        badge: artifactBadge(entry.name, siblingFiles)
       });
       if (sender) {
         try { sender.send('junk:progress', { found: results.length, current: fullPath }); } catch (_) {}
@@ -95,6 +116,7 @@ function getPlatformSystemCaches() {
       { category: 'Package Managers', path: path.join(home, 'Library/pnpm/store'), badge: 'safe' },
       { category: 'Package Managers', path: path.join(home, 'Library/Caches/pip'), badge: 'safe' },
       { category: 'Package Managers', path: path.join(home, 'Library/Caches/Homebrew'), badge: 'safe' },
+      { category: 'Developer Artifacts', path: path.join(home, 'Library/Developer/Xcode/DerivedData'), badge: 'safe' },
       { category: 'Package Managers', path: path.join(home, '.cargo/registry'), badge: 'safe' }
     );
   } else if (platform === 'win32') {
@@ -154,7 +176,11 @@ async function scanJunkInternal(scanRoot, sender) {
   return { ok: !ctrl.cancelled, cancelled: ctrl.cancelled, items: results };
 }
 
-module.exports = function registerJunkIpc() {
+module.exports = registerJunkIpc;
+module.exports.artifactBadge = artifactBadge;
+module.exports.scanProjectArtifacts = scanProjectArtifacts;
+
+function registerJunkIpc() {
   ipcMain.handle('junk:scan', async (event, scanRoot) => {
     try {
       return await scanJunkInternal(scanRoot, event.sender);
@@ -167,4 +193,4 @@ module.exports = function registerJunkIpc() {
   ipcMain.handle('junk:cancel', () => {
     if (activeJunkScan) activeJunkScan.cancelled = true;
   });
-};
+}
