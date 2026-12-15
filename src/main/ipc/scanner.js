@@ -13,6 +13,51 @@ const { flattenTree, chunkCount, sliceChunk } = require('../treeTransfer');
 
 const readdirAsync = promisify(fs.readdir);
 const lstatAsync   = promisify(fs.lstat);
+const statAsync    = promisify(fs.stat);
+
+// What a scan of `rootPath` must not walk into twice or at all. POSIX only: there dev/ino are
+// exact, while on Windows mounted folders are junctions, which are never followed anyway.
+// - other devices (external disks, network shares, /dev, /proc) are not part of this volume;
+// - a directory reached twice (bind mounts, macOS firmlinks) is counted once;
+// - on macOS, /System/Volumes/Data is a second view of /Users, /Applications, … through firmlinks.
+function scanRootInfo(rootPath, platform = process.platform, statSync = fs.statSync) {
+  const root = { path: rootPath, dev: null, seenDirs: new Set(), aliasDirs: new Set() };
+  if (platform === 'win32') return root;
+  let st;
+  try { st = statSync(rootPath, { bigint: true }); } catch (_) { return root; }
+  if (!st.isDirectory()) return root;
+  root.dev = Number(st.dev);
+  root.seenDirs.add(`${st.dev}:${st.ino}`);
+  if (platform === 'darwin') {
+    try {
+      const d = statSync('/System/Volumes/Data', { bigint: true });
+      const key = `${d.dev}:${d.ino}`;
+      if (!root.seenDirs.has(key)) root.aliasDirs.add(key);
+    } catch (_) {}
+  }
+  return root;
+}
+
+// "dev:ino" for an lstat result. Inode numbers above 2^53 (the macOS system volume has them) are
+// rounded in a plain Stats, so distinct files would share a key: those are read again as BigInt.
+function inodeKey(nodePath, st) {
+  if (Number.isSafeInteger(st.ino)) return `${st.dev}:${st.ino}`;
+  try {
+    const b = fs.lstatSync(nodePath, { bigint: true });
+    return `${b.dev}:${b.ino}`;
+  } catch (_) { return null; }
+}
+
+// Why a directory below the root is not walked: 'mount' (another device) or 'alias' (seen before).
+function skipReason(root, nodePath, st) {
+  if (!root || root.dev === null) return null;
+  if (st.dev !== root.dev) return 'mount';
+  const key = inodeKey(nodePath, st);
+  if (key === null) return null;
+  if (root.aliasDirs.has(key) || root.seenDirs.has(key)) return 'alias';
+  root.seenDirs.add(key);
+  return null;
+}
 
 // The whole tree must never travel in one IPC message (V8 serializer limit ~2 GB): a finished
 // scan is kept per window (senderState) and pulled in chunks by fs:scanChunk.
@@ -44,8 +89,11 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes, slot) {
     children: null,
   };
 
+  // The root itself may be a symlink (macOS lists the boot disk as /Volumes/Macintosh HD -> /):
+  // follow it there, and only there.
+  const isRoot = !!(ctrl.root && ctrl.root.path === nodePath);
   let st;
-  try { st = await lstatAsync(nodePath); }
+  try { st = await (isRoot ? statAsync : lstatAsync)(nodePath); }
   catch (_) { node.error = true; return node; }
 
   node.mtime = st.mtimeMs;
@@ -65,13 +113,13 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes, slot) {
 
   if (st.isFile()) {
     // Deduplicate hardlinks: only count the first path we see for a given inode
-    const inodeKey = `${st.dev}:${st.ino}`;
-    if (st.nlink > 1 && seenInodes.has(inodeKey)) {
+    const key = st.nlink > 1 ? inodeKey(nodePath, st) : null;
+    if (key !== null && seenInodes.has(key)) {
       // Hardlink already counted via another path – show in tree but with 0 size
       node.files       = 1;
       node.isDuplicate = true;
     } else {
-      if (st.nlink > 1) seenInodes.add(inodeKey);
+      if (key !== null) seenInodes.add(key);
       // Use actual disk blocks (st.blocks * 512) for accurate size on APFS/HFS+.
       // st.size is the logical size which over-reports due to clones, compression,
       // and sparse files. Falls back to st.size on Windows where blocks is undefined.
@@ -88,6 +136,9 @@ async function scanNode(nodePath, sender, scanId, ctrl, seenInodes, slot) {
   if (st.isDirectory()) {
     node.isDir    = true;
     node.children = [];
+
+    const skipped = isRoot ? null : skipReason(ctrl.root, nodePath, st);
+    if (skipped) { node.skipped = skipped; return node; }
 
     let entries;
     try { entries = await readdirAsync(nodePath, { withFileTypes: true }); }
@@ -158,6 +209,7 @@ module.exports = function registerScannerIpc() {
       };
       resolveEstimate(dirPath, lastScans).then((e) => { scan.estimate = e; }, () => {});
       const seenInodes = new Set();
+      scan.ctrl.root = scanRootInfo(dirPath);
       const data = await scanNode(dirPath, event.sender, scanId, scan.ctrl, seenInodes);
       // A user cancel keeps the partial tree; superseded and window cancels discard it.
       const keep = (!scan.ctrl.cancelled || scan.ctrl.reason === 'user') && !event.sender.isDestroyed();
@@ -227,4 +279,5 @@ module.exports = function registerScannerIpc() {
 };
 
 module.exports.scanNode = scanNode;
+module.exports.scanRootInfo = scanRootInfo;
 module.exports.cancelScanCtrl = cancelScanCtrl;

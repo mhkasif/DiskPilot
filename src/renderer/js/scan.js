@@ -63,7 +63,8 @@ export function showState(s) {
 
 // ── Scan ──────────────────────────────────────────────────────────────────────
 export async function triggerScan(dirPath) {
-  const p = (dirPath || el.pathInput.value.trim()).replace(/\/+$/, '');
+  // Trailing slashes go, but the filesystem root "/" stays "/".
+  const p = (dirPath || el.pathInput.value.trim()).replace(/(.)\/+$/, '$1');
   if (!p) { flashInput(); return; }
 
   el.scanNotice.textContent = '';

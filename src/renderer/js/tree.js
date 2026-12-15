@@ -6,6 +6,12 @@ import { svgFolder, svgFile } from './icons.js';
 import { showCtx } from './contextMenu.js';
 import { isIncomplete, INCOMPLETE_TITLE } from './partial.js';
 
+// Folders the scanner lists but does not walk (see scanRootInfo in src/main/ipc/scanner.js).
+const SKIPPED = {
+  mount: { label: 'other disk', title: 'Another disk or share is mounted here. Scan it on its own to see its size.' },
+  alias: { label: 'counted elsewhere', title: 'The same folder is reachable from another path in this scan and is counted there.' },
+};
+
 const ROW_H   = 30;       // must match --row-h in CSS
 const BUFFER  = 15;       // extra rows rendered above/below viewport
 const MAX_ROWS = 100_000; // safety cap for extremely large scans
@@ -162,6 +168,13 @@ export function buildRow(node, depth, isEven) {
     mark.className = 'row-incomplete-mark';
     mark.textContent = '…';
     mark.title = INCOMPLETE_TITLE;
+    nameCell.appendChild(mark);
+  }
+  if (node.skipped && SKIPPED[node.skipped]) {
+    const mark = document.createElement('span');
+    mark.className = 'row-incomplete-mark';
+    mark.textContent = SKIPPED[node.skipped].label;
+    mark.title = SKIPPED[node.skipped].title;
     nameCell.appendChild(mark);
   }
   row.appendChild(nameCell);

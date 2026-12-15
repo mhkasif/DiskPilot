@@ -70,12 +70,42 @@ test('count: a symlink to a directory is counted but not descended', () => {
   assert.equal(countItemsSync(r), 5);
 });
 
-test('count: a symlink as the root is 1 and not followed', () => {
+test('count: a symlink as the root is followed (the macOS boot disk is /Volumes/Macintosh HD -> /)', () => {
   const r = mkTmp('count');
   fs.mkdirSync(path.join(r, 'real'));
   fs.writeFileSync(path.join(r, 'real', 'x'), '1');
   fs.symlinkSync(path.join(r, 'real'), path.join(r, 'link'));
-  assert.equal(countItemsSync(path.join(r, 'link')), 1);
+  assert.equal(countItemsSync(path.join(r, 'link')), 2);
+});
+
+test('count: a symlink below the root is still not followed', () => {
+  const r = mkTmp('count');
+  fs.mkdirSync(path.join(r, 'real'));
+  fs.writeFileSync(path.join(r, 'real', 'x'), '1');
+  fs.symlinkSync(path.join(r, 'real'), path.join(r, 'link'));
+  assert.equal(countItemsSync(r), 4); // root, real, real/x, link
+});
+
+test('count oneDevice: another device and a directory reached twice are counted but not walked', () => {
+  const dirent = (name, dir = true) => ({
+    name, isFile: () => !dir, isDirectory: () => dir, isSymbolicLink: () => false,
+    isBlockDevice: () => false, isCharacterDevice: () => false, isFIFO: () => false, isSocket: () => false,
+  });
+  const stats = {
+    '/r':       { dev: 1, ino: 1 },
+    '/r/a':     { dev: 1, ino: 2 },
+    '/r/mnt':   { dev: 2, ino: 1 },   // another disk
+    '/r/alias': { dev: 1, ino: 2 },   // same folder as /r/a (bind mount / firmlink)
+  };
+  const fakeFs = {
+    lstatSync: (p) => ({ ...stats[p], isDirectory: () => true, isSymbolicLink: () => false }),
+    readdirSync(p) {
+      if (p === '/r') return [dirent('a'), dirent('mnt'), dirent('alias')];
+      if (p === '/r/a') return [dirent('f', false)];
+      throw new Error('walked into ' + p);
+    },
+  };
+  assert.equal(countItems('/r', { fs: fakeFs, oneDevice: true, platform: 'linux' }), 5);
 });
 
 test('count: a symlink cycle terminates', () => {
