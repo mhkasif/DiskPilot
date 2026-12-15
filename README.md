@@ -24,6 +24,15 @@
 </p>
 
 <p align="center">
+  <a href="https://www.trymacapps.com" target="_blank" rel="noopener">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://www.trymacapps.com/badge-dark.png" />
+      <img src="https://www.trymacapps.com/badge.png" alt="Featured on TryMacApps" width="200" height="67" />
+    </picture>
+  </a>
+</p>
+
+<p align="center">
   <img src="docs/img/light-tree.webp" alt="DiskPilot tree view showing folders sorted by size with color-coded size bars" width="900" />
 </p>
 

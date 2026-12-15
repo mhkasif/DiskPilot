@@ -373,6 +373,12 @@ code, kbd { font-family: var(--mono); font-size: .88em; }
 .footer a { color: var(--ink2); }
 .footer a:hover { color: var(--ink); }
 .footer .about p { margin-top: 12px; max-width: 320px; line-height: 1.6; }
+.footer .featured-badge { display: inline-block; margin-top: 16px; line-height: 0; }
+.footer .featured-badge img { width: 160px; height: auto; }
+/* TryMacApps badge: dark text on the light theme, light text on the dark theme */
+.footer .featured-badge .badge-on-dark { display: none; }
+[data-theme="dark"] .footer .featured-badge .badge-on-light { display: none; }
+[data-theme="dark"] .footer .featured-badge .badge-on-dark { display: inline; }
 .footer-bottom { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--ink3); }
 
 /* ── Reveal ──────────────────────────────────────────────────────── */
