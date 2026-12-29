@@ -198,12 +198,21 @@ test('row 7: small maps keep today\'s layout; the boundary is 56 and 168 px', ()
     });
   }
   const equal = rep(50, 1, 'q');
-  for (const [W, H] of [[56, 168], [168, 56]]) {
-    const pages = tm.foldPages(equal, W, H);
-    assert.ok(pages.length > 1, `${W}x${H} folds`);
-    assertCoverage(equal, pages);
-    assertAllOk(pages, W, H);
-  }
+  // 168 x 56 is just past the guard and folds. 56 x 168 is too: but a strip there is only 56 px wide, and the
+  // label ("49 more") needs more, so that page is the plain layout with no more tile.
+  const wide = tm.foldPages(equal, 168, 56);
+  assert.ok(wide.length > 1, '168x56 folds');
+  assertCoverage(equal, wide);
+  assertAllOk(wide, 168, 56);
+  const tall = tm.foldPages(equal, 56, 168);
+  assert.equal(tall.length, 1, '56x168 shows everything on one page');
+  assert.equal(tall[0].rest.length, 0);
+  assertCoverage(equal, tall);
+  // A tall map wide enough for the label folds.
+  const wider = tm.foldPages(equal, 80, 240);
+  assert.ok(wider.length > 1, '80x240 folds');
+  assertCoverage(equal, wider);
+  assertAllOk(wider, 80, 240);
 });
 
 test('row 8: seeded property over inputs and map sizes', () => {
@@ -214,7 +223,7 @@ test('row 8: seeded property over inputs and map sizes', () => {
     row1: [...rep(3, 20.3e6, 'big'), ...rep(5000, 40e3, 'tiny')],
   };
   for (const [name, nodes] of Object.entries(inputs)) {
-    for (const [W, H] of [[1252, 595], [800, 600], [56, 168], [300, 60]]) {
+    for (const [W, H] of [[1252, 595], [800, 600], [168, 56], [120, 360], [300, 60]]) {
       const pages = tm.foldPages(nodes, W, H);
       try {
         assertCoverage(nodes, pages);
@@ -381,17 +390,20 @@ test('t2 row 6: a depth past the last level is clamped and written back; enterin
 test('t2 row 7: resize keeps a level that still exists and drops to level 0 on a small map', () => {
   const nodes = DEEP_NODES();
   setup(nodes);
-  tm.renderTreemap();
-  moreCell().fire('click');
-  assert.equal(S.tmMoreDepth, 1);
-  el.treemapContainer.rect = { width: 1000, height: 500, left: 0, top: 0 };
-  observers[0]();
-  assert.equal(S.tmMoreDepth, 1);
-  assert.equal(labels().length, 2);
-  el.treemapContainer.rect = { width: 50, height: 500, left: 0, top: 0 };
-  observers[0]();
-  assert.equal(S.tmMoreDepth, 0);
-  assert.equal(labels().length, 1);
+  S.currentView = 'treemap';   // a resize only redraws the treemap when it is the chart on show
+  try {
+    tm.renderTreemap();
+    moreCell().fire('click');
+    assert.equal(S.tmMoreDepth, 1);
+    el.treemapContainer.rect = { width: 1000, height: 500, left: 0, top: 0 };
+    observers[0]();
+    assert.equal(S.tmMoreDepth, 1);
+    assert.equal(labels().length, 2);
+    el.treemapContainer.rect = { width: 50, height: 500, left: 0, top: 0 };
+    observers[0]();
+    assert.equal(S.tmMoreDepth, 0);
+    assert.equal(labels().length, 1);
+  } finally { S.currentView = 'tree'; }
 });
 
 test('t2 row 8: the colour tier follows the share of the whole folder', () => {
@@ -482,4 +494,200 @@ test('t2 row 13: right-click on the more tile with no menu open leaves the menu 
   const e = moreCell().fire('contextmenu');
   assert.equal(el.ctxMenu.style.display, 'none');
   assert.ok(e.defaultPrevented);
+});
+
+// ── Part G fix round 1 ────────────────────────────────────────────────────────
+// The more tile keeps its whole label: the count line and the size line, never shortened.
+// _truncate keeps floor((w - 16) / 7.5) characters, so a label of n characters needs a tile of 16 + 7.5 n px.
+const needPx = chars => 16 + 7.5 * chars;
+const fitsTile = (text, g) => {
+  const rect = g.children.find(c => c.tag === 'rect');
+  const w = Number(rect.attrs.width) + 3;   // the drawn rect is the cell minus 1.5 px on each side
+  return Math.max(3, Math.floor((w - 16) / (12.5 * 0.6))) >= text.length;
+};
+const labelOf = g => g.children.filter(c => c.tag === 'text');
+const textOfClass = (g, c) => labelOf(g).find(t => t.classes.has(c));
+
+function assertWholeLabel(nodes, W, H, what) {
+  setup(nodes, W, H);
+  const P = tm.foldPages(nodes, W, H);
+  tm.renderTreemap();
+  const more = moreCell();
+  assert.ok(more, `${what}: no more tile on page 0`);
+  const count = P[0].rest.length;
+  const name = textOfClass(more, 'tm-name'), size = textOfClass(more, 'tm-size');
+  assert.ok(name && size, `${what}: name and size are both drawn`);
+  assert.equal(name.textContent, `${fmtN(count)} more`, what);
+  assert.equal(size.textContent, fmt(sumSize(P[0].rest)), what);
+  assert.ok(fitsTile(name.textContent, more), `${what}: the name would be cut`);
+  assert.ok(fitsTile(size.textContent, more), `${what}: the size would be cut`);
+  return P;
+}
+
+test('fix F1 (a): a thousand tiny entries beside a huge one: whole label on a wide and on a tall map', () => {
+  const nodes = [mk('huge', 1e12), ...rep(1000, 1, 't')];
+  assertWholeLabel(nodes, 1252, 595, 'wide');
+  assertWholeLabel(nodes, 595, 1252, 'tall');
+  // The text is the whole `1,000 more` (not `1,00…`).
+  setup(nodes, 1252, 595); tm.renderTreemap();
+  assert.equal(textOfClass(moreCell(), 'tm-name').textContent, '1,000 more');
+  assert.equal(textOfClass(moreCell(), 'tm-size').textContent, fmt(1000));
+});
+
+test('fix F1 (b): four big entries and 2,345 mid ones: whole label', () => {
+  const nodes = [...rep(4, 5e9, 'b'), ...rep(2345, 1e4, 'm')];
+  assertWholeLabel(nodes, 1252, 595, 'wide');
+  assertWholeLabel(nodes, 595, 1252, 'tall');
+});
+
+test('fix F1 (c): a six-digit count has its whole label', () => {
+  const nodes = [mk('huge', 1e12), ...rep(123456, 1, 't')];
+  const P = assertWholeLabel(nodes, 1252, 595, 'wide');
+  assert.equal(P[0].rest.length, 123456);
+  assertWholeLabel(nodes, 595, 1252, 'tall');
+});
+
+test('fix F1 (d): null control: SHOT keeps its proportional strip and its label', () => {
+  const nodes = SHOT_NODES();
+  const P = assertWholeLabel(nodes, W0, H0, 'shot');
+  const more = tm.pageCells(P[0], W0, H0).find(c => c.more);
+  const pageBytes = sumSize(P[0].shown) + sumSize(P[0].rest);
+  assert.ok(near(more.w, sumSize(P[0].rest) / pageBytes * W0, 1e-6), `strip ${more.w}`);
+  assert.ok(more.w > 500, 'precondition: far above the minimum, so the label rule does not change it');
+});
+
+// The shown set of every page is covered, every cell with a more tile next to it is ok, and the label fits.
+function assertPagesWhole(nodes, W, H) {
+  const pages = tm.foldPages(nodes, W, H);
+  assertCoverage(nodes, pages);
+  for (const [i, p] of pages.entries()) {
+    const cells = tm.pageCells(p, W, H);
+    const more = cells.find(c => c.more);
+    assert.equal(!!more, p.rest.length > 0, `page ${i}: more tile iff something is left`);
+    if (!more) continue;
+    for (const c of cells) assert.ok(isOk(c), `${W}x${H} page ${i}: ${c.w} x ${c.h} next to a strip`);
+    const chars = Math.max(`${fmtN(more.more.count)} more`.length, fmt(more.more.bytes).length);
+    // The label runs along the strip's width (its thickness on a wide map).
+    assert.ok(more.w >= needPx(chars) && more.h >= MIN_H, `${W}x${H} page ${i}: strip ${more.w} x ${more.h} for ${chars} chars`);
+  }
+  return pages;
+}
+const MIN_H = 47;   // a tile this high and 61 wide draws both lines
+
+test('fix F1 (e)/(f): maps just above the small-map guard with a long tail: a valid more page or the plain layout', () => {
+  const tails = [
+    [mk('huge', 1e12), ...rep(1000, 1, 't')],
+    [...rep(3, 20.3e6, 'big'), ...rep(5000, 40e3, 'tiny')],
+    rep(2000, 1, 'e'),
+  ];
+  const maps = [[56, 168], [57, 170], [70, 200], [100, 300], [168, 56], [170, 57], [200, 70], [300, 100], [300, 60]];
+  for (const nodes of tails) {
+    for (const [W, H] of maps) {
+      const pages = tm.foldPages(nodes, W, H);
+      assertCoverage(nodes, pages);
+      try { assertPagesWhole(nodes, W, H); } catch (err) { err.message = `${W}x${H} ${nodes.length}: ${err.message}`; throw err; }
+    }
+  }
+  // A tall map narrower than the label cannot hold a more tile at all: one plain page, no more tile.
+  const narrow = tm.foldPages(rep(2000, 1, 'e'), 56, 168);
+  assert.equal(narrow.length, 1);
+  assert.equal(narrow[0].rest.length, 0);
+  assert.equal(narrow[0].shown.length, 2000);
+  // Null control: the same entries on a wide map of the same size do fold.
+  assert.ok(tm.foldPages(rep(2000, 1, 'e'), 168, 56).length > 1);
+});
+
+test('fix F4: the strip sits at the end of the long side, spans the short side, and the cells tile the map', () => {
+  const wideRow4 = [mk('huge', 1e12), ...rep(1000, 1, 't')];
+  for (const [nodes, W, H, label] of [
+    [SHOT_NODES(), W0, H0, 'shot wide'], [SHOT_NODES(), H0, W0, 'shot tall'],
+    [wideRow4, W0, H0, 'row4 wide'], [wideRow4, H0, W0, 'row4 tall'],
+  ]) {
+    const P = tm.foldPages(nodes, W, H);
+    const cells = tm.pageCells(P[0], W, H);
+    const more = cells.find(c => c.more);
+    const shownCells = cells.filter(c => !c.more);
+    const long = Math.max(W, H);
+    const restB = sumSize(P[0].rest), pageB = sumSize(P[0].shown) + restB;
+    const chars = Math.max(`${fmtN(P[0].rest.length)} more`.length, fmt(restB).length);
+    const wide = W >= H;
+    const minThick = wide ? Math.max(tm.MORE_STRIP_MIN, needPx(chars)) : tm.MORE_STRIP_MIN;
+    const thick = wide ? more.w : more.h;
+    // position and span
+    if (wide) { assert.ok(near(more.x, W - thick, 1e-9) && more.y === 0 && near(more.h, H, 1e-9), label); }
+    else      { assert.ok(near(more.y, H - thick, 1e-9) && more.x === 0 && near(more.w, W, 1e-9), label); }
+    // thickness: proportional, but at least the minimum (which holds the whole label)
+    const prop = restB / pageB * long;
+    assert.ok(near(thick, Math.max(prop, minThick), 3), `${label}: thick ${thick}, prop ${prop}, min ${minThick}`);
+    assert.ok(thick >= minThick - 1e-9, label);
+    // exact tiling inside the map
+    const area = cells.reduce((s, c) => s + c.w * c.h, 0);
+    assert.ok(near(area, W * H, 1e-6), `${label}: area ${area} vs ${W * H}`);
+    for (const c of cells) {
+      assert.ok(c.x >= -1e-9 && c.y >= -1e-9 && c.x + c.w <= W + 1e-9 && c.y + c.h <= H + 1e-9, `${label}: cell outside`);
+    }
+    for (const c of shownCells) assert.ok(wide ? c.x + c.w <= more.x + 1e-9 : c.y + c.h <= more.y + 1e-9, `${label}: overlaps the strip`);
+  }
+  // The thin cases pin which rule applies: row 4 wide is held up by the label, row 4 tall by the minimum.
+  const wr = tm.pageCells(tm.foldPages(wideRow4, W0, H0)[0], W0, H0).find(c => c.more);
+  assert.ok(wr.w > tm.MORE_STRIP_MIN + 20, `label-driven ${wr.w}`);
+  const tr = tm.pageCells(tm.foldPages(wideRow4, H0, W0)[0], H0, W0).find(c => c.more);
+  assert.ok(near(tr.h, tm.MORE_STRIP_MIN, 1e-9), `minimum ${tr.h}`);
+});
+
+test('fix F2: a resize while another chart is showing leaves it alone; the treemap view rebuilds', () => {
+  const nodes = DEEP_NODES();
+  try {
+    for (const view of ['barchart', 'piechart']) {
+      setup(nodes);
+      S.currentView = 'treemap';
+      tm.renderTreemap();
+      moreCell().fire('click');
+      assert.equal(S.tmMoreDepth, 1);
+      // Another chart owns the container and the breadcrumb now.
+      const container = el.treemapContainer, crumb = new FakeEl('div');
+      container.children = []; el.chartBreadcrumb = crumb;
+      S.currentView = view;
+      container.rect = { width: 1000, height: 500, left: 0, top: 0 };
+      observers[0]();
+      assert.equal(container.children.length, 0, `${view}: no treemap svg`);
+      assert.equal(crumb.children.length, 0, `${view}: no crumb`);
+      assert.equal(S.tmMoreDepth, 1, `${view}: depth untouched`);
+      // Null control: the same resize in the treemap view rebuilds both.
+      S.currentView = 'treemap';
+      observers[0]();
+      assert.ok(container.children.some(c => c.tag === 'svg'), 'treemap view: svg drawn');
+      assert.equal(crumb.children.filter(c => !c.classes.has('crumb-sep')).length, 2, 'treemap view: crumbs rebuilt');
+    }
+  } finally { S.currentView = 'tree'; }
+});
+
+test('fix F3: entries with a size that is not a finite number are not drawn', () => {
+  const nodes = [mk('a', 100), mk('inf', Infinity), mk('nan', NaN), mk('b', 50), mk('ninf', -Infinity), mk('neg', -5), mk('zero', 0)];
+  const root = setup([mk('a', 100), mk('b', 50)]);
+  root.children = nodes;
+  const t0 = Date.now();
+  tm.renderTreemap();
+  assert.ok(Date.now() - t0 < 2000);
+  const names = cells().map(g => textsOf(g)[0]).sort();
+  assert.deepEqual(names, ['a', 'b']);
+  for (const n of walk(el.treemapContainer, () => true)) {
+    for (const [k, v] of Object.entries(n.attrs)) assert.ok(!/NaN|Infinity/.test(String(v)), `${n.tag} ${k}=${v}`);
+  }
+  // Null control: the same two entries alone are drawn the same way.
+  setup([mk('a', 100), mk('b', 50)]);
+  tm.renderTreemap();
+  assert.deepEqual(cells().map(g => textsOf(g)[0]).sort(), ['a', 'b']);
+});
+
+test('fix F5: a double-click on the more tile opens one level, not two', () => {
+  const nodes = DEEP_NODES();
+  setup(nodes);
+  tm.renderTreemap();
+  moreCell().fire('click', { detail: 1 });
+  assert.equal(S.tmMoreDepth, 1);
+  moreCell().fire('click', { detail: 2 });   // the second click of a double-click
+  assert.equal(S.tmMoreDepth, 1);
+  moreCell().fire('click', { detail: 1 });
+  assert.equal(S.tmMoreDepth, 2);
 });

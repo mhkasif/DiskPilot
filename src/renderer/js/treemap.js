@@ -26,6 +26,8 @@ const MAX_SCALE = 12;
 // ── Public API ────────────────────────────────────────────────────────────────
 export function setupTreemap() {
   new ResizeObserver(() => {
+    // The observer fires for a hidden container too: with a final tree, only the treemap view may redraw.
+    if (S.tree && S.currentView !== 'treemap') return;
     if (el.chartWrap.style.display !== 'none') {
       _resetZoom(false);
       _render();
@@ -180,7 +182,7 @@ function _render() {
   const { width, height } = container.getBoundingClientRect();
   if (!_root || width < 4 || height < 4) return;
 
-  const children = (_root.children || []).filter(n => n.size > 0);
+  const children = (_root.children || []).filter(n => Number.isFinite(n.size) && n.size > 0);
   if (!children.length) {
     const msg = document.createElement('div');
     msg.className   = 'tm-empty';
@@ -243,7 +245,7 @@ function _render() {
 
     const cx = x + w / 2, cy = y + h / 2;
     const showName = w > 52 && h > 26;
-    const showSize = w > 60 && h > 46;
+    const showSize = more ? showName : (w > 60 && h > 46);   // the more tile always has room for both lines
     const label = more ? `${more.count.toLocaleString('en-US')} more` : markLabel(node.name, node);
 
     if (showName) {
@@ -251,7 +253,7 @@ function _render() {
       nameEl.classList.add('tm-name');
       nameEl.setAttribute('x', cx);
       nameEl.setAttribute('y', showSize ? cy - 9 : cy);
-      nameEl.textContent = _truncate(label, w, 12.5);
+      nameEl.textContent = more ? label : _truncate(label, w, 12.5);   // the strip is sized to hold the whole label
       g.appendChild(nameEl);
     }
     if (showSize) {
@@ -265,7 +267,7 @@ function _render() {
 
     if (more) {
       g.addEventListener('click', e => {
-        if (_isPanning) return; // suppress click if user was panning
+        if (_isPanning || e.detail > 1) return; // not while panning; the second click of a double-click is ignored
         _goToLevel(S.tmMoreDepth + 1);
         e.stopPropagation();
       });
@@ -561,12 +563,21 @@ export { _squarify as squarify };
 // ── Pages: entries too small to draw go into a "more" tile ────────────────────
 // Every final-treemap tile is drawn GAP px smaller on each side, so a cell thinner than a few px shows as
 // nothing while its area stays reserved. A cell is fine ("ok") when its short side is at least
-// MORE_MIN_SIDE px. A folder's sized entries are split into pages: a page shows the largest entries
-// that fit and one "more" strip for the rest; the rest is the next page, and so on until nothing is left.
-// Every page shows at least one entry, so every entry is on some page.
+// MORE_MIN_SIDE px. A folder's sized entries are split into pages: a page shows the biggest entries
+// (a prefix in size order) that fit and one "more" strip for the rest; the rest is the next page, and so on
+// until nothing is left. Every page shows at least one entry, so every entry is on some page. A page that
+// cannot have a strip (see _stripThickness) shows everything that is left, in the plain layout.
 export const MORE_MIN_SIDE = 16;
-// The more strip is at least this thick, so it always has room for its label.
+// The more strip is at least this thick. On a wide map (a strip standing at the end of the long side) its
+// thickness is also its text width, so it is raised to the width the whole label needs (_labelWidth).
 export const MORE_STRIP_MIN = 56;
+
+// Width in px that `chars` characters need on a tile: the estimate _truncate keeps characters by
+// (16 px of padding, 12.5 px text at 0.6 em a character), plus one px against rounding.
+const LABEL_FONT = 12.5;
+const _labelWidth = chars => Math.ceil(16 + chars * LABEL_FONT * 0.6) + 1;
+// Characters of the longer of the more tile's two lines: "<count> more" and the size.
+const _labelChars = (count, bytes) => Math.max(`${count.toLocaleString('en-US')} more`.length, fmt(bytes).length);
 
 const _okCell = c => Math.min(c.w, c.h) >= MORE_MIN_SIDE - 1e-9;
 
@@ -591,12 +602,20 @@ function _split(width, height, thick) {
     : { shown: { x: 0, y: 0, w: width, h: height - thick }, strip: { x: 0, y: height - thick, w: width, h: thick } };
 }
 
-// How thick the strip is for a page of `pageBytes` of which `restBytes` are folded: in proportion to the
-// folded bytes, but never thinner than MORE_STRIP_MIN.
-const _thickness = (pageBytes, restBytes, longSide) =>
-  Math.max(MORE_STRIP_MIN, (restBytes / pageBytes) * longSide);
+// How thick the strip is for a page of `pageBytes` of which `count` entries with `restBytes` are folded:
+// in proportion to the folded bytes (`proportional`) or just the minimum, and never thinner than
+// MORE_STRIP_MIN, nor, on a wide map, than the whole label needs. A tall map's strip is as wide as the map,
+// so when the map is narrower than the label there is no strip: null.
+function _stripThickness(pageBytes, count, restBytes, width, height, proportional) {
+  const need = _labelWidth(_labelChars(count, restBytes));
+  const wide = width >= height;
+  if (!wide && width < need) return null;
+  const least = wide ? Math.max(MORE_STRIP_MIN, need) : MORE_STRIP_MIN;
+  return proportional ? Math.max(least, (restBytes / pageBytes) * Math.max(width, height)) : least;
+}
 
-// Splits `nodes` (sizes above 0) into pages of { shown, rest } for a map of width x height px.
+// Splits `nodes` (sizes finite and above 0) into pages of { shown, rest, thick } for a map of width x height
+// px; `thick` is the strip's thickness (pageCells uses it, so a page is laid out as it was measured).
 // Page i + 1 holds exactly what page i left over; the last page has nothing left over.
 // `layout` is the squarify function (a parameter only so a test can count its calls).
 export function foldPages(nodes, width, height, layout = _squarify) {
@@ -607,7 +626,6 @@ export function foldPages(nodes, width, height, layout = _squarify) {
   // One layout call never gets more entries than could each have a MORE_MIN_SIDE square: the rest of the
   // page goes to the more tile without being laid out. That keeps thousands of entries cheap.
   const cap = Math.max(1, Math.floor((width * height) / (MORE_MIN_SIDE * MORE_MIN_SIDE)));
-  const long = Math.max(width, height);
   const pages = [];
   let left = sorted;
   while (left.length) {
@@ -619,16 +637,20 @@ export function foldPages(nodes, width, height, layout = _squarify) {
     // restBytes[k] = bytes of left[k..]; shownBytes of the first k = pageBytes - restBytes[k].
     const restBytes = new Array(left.length + 1).fill(0);
     for (let i = left.length - 1; i >= 0; i--) restBytes[i] = restBytes[i + 1] + left[i].size;
-    // The largest k (1..cap) whose first k entries all fit beside the strip. The strip is proportional to the
-    // folded bytes; when that leaves no room for even one entry, it keeps its minimum thickness instead.
+    // A k (1..cap) whose first k entries all fit beside the strip, found by binary search. The test is not
+    // monotone in k, so the k found fits but is not always the largest that does. The strip is proportional
+    // to the folded bytes; when that leaves no room for even one entry, it keeps its minimum thickness instead.
+    const thickFor = (k, proportional) =>
+      _stripThickness(pageBytes, left.length - k, restBytes[k], width, height, proportional);
     const fits = (k, proportional) => {
-      const thick = proportional ? _thickness(pageBytes, restBytes[k], long) : MORE_STRIP_MIN;
+      const thick = thickFor(k, proportional);
+      if (thick === null) return false;
       const r = _split(width, height, thick).shown;
       if (Math.min(r.w, r.h) < MORE_MIN_SIDE) return false;
       return _layoutNodes(left.slice(0, k), r.x, r.y, r.w, r.h, layout).every(_okCell);
     };
     const top = Math.min(cap, left.length - 1);   // k == left.length would leave no more tile: handled above
-    let k = 0, proportional = true;
+    let k = 0, thick = 0;
     for (const mode of [true, false]) {
       if (!(top >= 1 && fits(1, mode))) continue;
       let lo = 1, hi = top;
@@ -636,11 +658,14 @@ export function foldPages(nodes, width, height, layout = _squarify) {
         const mid = Math.ceil((lo + hi) / 2);
         if (fits(mid, mode)) lo = mid; else hi = mid - 1;
       }
-      k = lo; proportional = mode;
+      k = lo; thick = thickFor(lo, mode);
       break;
     }
-    if (!k) k = 1;   // not reachable on a map past the size guard; keeps the loop moving anyway
-    pages.push({ shown: left.slice(0, k), rest: left.slice(k), proportional });
+    if (!k) {   // no strip leaves room for an entry (or the map is narrower than the label): show it all, plain
+      pages.push({ shown: left, rest: [] });
+      break;
+    }
+    pages.push({ shown: left.slice(0, k), rest: left.slice(k), thick });
     left = left.slice(k);
   }
   return pages;
@@ -653,12 +678,8 @@ export function pageCells(page, width, height, layout = _squarify) {
   if (!rest.length) {
     return _layoutNodes(page.shown, 0, 0, width, height, layout).map(c => ({ ...c, more: null }));
   }
-  const shownBytes = page.shown.reduce((s, n) => s + n.size, 0);
   const restBytes  = rest.reduce((s, n) => s + n.size, 0);
-  const thick = page.proportional === false
-    ? MORE_STRIP_MIN
-    : _thickness(shownBytes + restBytes, restBytes, Math.max(width, height));
-  const { shown, strip } = _split(width, height, thick);
+  const { shown, strip } = _split(width, height, page.thick);
   const cells = _layoutNodes(page.shown, shown.x, shown.y, shown.w, shown.h, layout).map(c => ({ ...c, more: null }));
   cells.push({
     node: null,
