@@ -55,6 +55,12 @@
 .tm-t4 rect { fill: var(--d4); }
 .tm-t4:nth-child(odd) rect { fill: var(--d4b); }
 
+/* The "N more" tile: the entries too small to draw. A plain surface with a solid outline, so it is
+   none of the four tier colours (the lightest tier is a grey too) in light or dark theme. */
+.tm-more rect { fill: var(--surface2); stroke: var(--text4); stroke-width: 1.5; }
+.tm-more .tm-name, .tm-more .tm-size { fill: var(--text2); }
+.tm-more.is-incomplete rect { stroke: var(--text3); stroke-dasharray: 6 4; }
+
 /* Live tiles (a running scan): neutral colour, no hover, no click. These rules come after the
    .tm-cell rules on purpose: same specificity, only the position decides. */
 .tm-live { cursor: default; }

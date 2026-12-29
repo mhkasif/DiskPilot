@@ -43,19 +43,25 @@ export function startScanView(newRoot) {
 }
 
 // Breadcrumb for `chain` inside `container`. File names only ever go in through textContent.
-export function buildBreadcrumb(container, chain, onPick) {
+// `extra` is an optional list of { name, onPick } crumbs after the last folder (the treemap's levels of
+// "smaller items"); the last crumb overall is the current one.
+export function buildBreadcrumb(container, chain, onPick, extra = []) {
   container.innerHTML = '';
-  chain.forEach((node, i) => {
+  const crumbs = [
+    ...chain.map((node, i) => ({ text: (i === 0 && !node.name) ? node.path : node.name, pick: () => onPick(node) })),
+    ...extra.map(c => ({ text: c.name, pick: () => c.onPick() })),
+  ];
+  crumbs.forEach((crumb, i) => {
     const span = document.createElement('span');
-    span.textContent = (i === 0 && !node.name) ? node.path : node.name;
-    if (i < chain.length - 1) {
+    span.textContent = crumb.text;
+    if (i < crumbs.length - 1) {
       span.className = 'crumb';
-      span.addEventListener('click', () => onPick(node));
+      span.addEventListener('click', crumb.pick);
     } else {
       span.className = 'crumb current';
     }
     container.appendChild(span);
-    if (i < chain.length - 1) {
+    if (i < crumbs.length - 1) {
       const sep = document.createElement('span');
       sep.className   = 'crumb-sep';
       sep.textContent = ' ›';

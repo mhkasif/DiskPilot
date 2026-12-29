@@ -7,6 +7,7 @@ import { resolveChain, setViewPath, buildBreadcrumb, chartContextMenu } from './
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let _root   = null;   // node currently displayed (resolved from S.viewPath on every render)
+let _pages  = [];     // the folder's pages of entries (see foldPages); [] when the last render drew nothing
 
 // ── Zoom / Pan state ──────────────────────────────────────────────────────────
 let _zoom      = { scale: 1, tx: 0, ty: 0 };
@@ -25,9 +26,12 @@ const MAX_SCALE = 12;
 // ── Public API ────────────────────────────────────────────────────────────────
 export function setupTreemap() {
   new ResizeObserver(() => {
+    // The observer fires for a hidden container too: with a final tree, only the treemap view may redraw.
+    if (S.tree && S.currentView !== 'treemap') return;
     if (el.chartWrap.style.display !== 'none') {
       _resetZoom(false);
       _render();
+      if (S.tree) _buildBreadcrumb();   // the levels may have changed with the size
     }
   }).observe(el.treemapContainer);
 
@@ -36,6 +40,7 @@ export function setupTreemap() {
 
 // Called when the treemap is (re)entered: zoom starts fresh, the folder comes from S.viewPath.
 export function initTreemap() {
+  S.tmMoreDepth = 0;
   _resetZoom(false);
 }
 
@@ -129,12 +134,25 @@ function _setupZoom() {
 function _drillTo(node) {
   _resetZoom(false);
   setViewPath(node.path);
+  S.tmMoreDepth = 0;
+  renderTreemap();
+}
+
+// Shows level `depth` of the current folder (0 = its largest entries; each "N more" tile opens the next one).
+function _goToLevel(depth) {
+  _resetZoom(false);
+  S.tmMoreDepth = depth;
   renderTreemap();
 }
 
 // ── Breadcrumb ────────────────────────────────────────────────────────────────
+// After the folder chain come the levels of smaller items that were opened, so each one can be left again.
 function _buildBreadcrumb() {
-  buildBreadcrumb(el.chartBreadcrumb, resolveChain(), _drillTo);
+  const levels = [];
+  for (let d = 1; d <= S.tmMoreDepth && d <= _pages.length - 1; d++) {
+    levels.push({ name: `${_pages[d - 1].rest.length.toLocaleString('en-US')} smaller items`, onPick: () => _goToLevel(d) });
+  }
+  buildBreadcrumb(el.chartBreadcrumb, resolveChain(), _drillTo, levels);
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
@@ -153,6 +171,7 @@ function _render() {
   if (!S.tree) { if (S.scanning && S.liveTree) renderLive(S.liveTree); return; }
   const container = el.treemapContainer;
   container.innerHTML = '';
+  _pages = [];   // nothing is drawn yet (and nothing is, on an early return)
   hideItemTip();   // the hovered tile may be gone without a mouseleave
   resetLive();   // the container no longer holds the live svg
   const chain = resolveChain();
@@ -163,7 +182,7 @@ function _render() {
   const { width, height } = container.getBoundingClientRect();
   if (!_root || width < 4 || height < 4) return;
 
-  const children = (_root.children || []).filter(n => n.size > 0);
+  const children = (_root.children || []).filter(n => Number.isFinite(n.size) && n.size > 0 && n.size <= Number.MAX_SAFE_INTEGER);
   if (!children.length) {
     const msg = document.createElement('div');
     msg.className   = 'tm-empty';
@@ -173,14 +192,13 @@ function _render() {
   }
 
   const totalSize = children.reduce((s, n) => s + n.size, 0);
-  const totalArea = width * height;
 
-  const items = children
-    .sort((a, b) => b.size - a.size)
-    .map(n => ({ node: n, area: (n.size / totalSize) * totalArea }));
-
-  const cells = [];
-  _squarify(items, 0, 0, width, height, cells);
+  // Entries too small to draw go into a "more" tile; a level shows the next page of them. A depth that no
+  // longer exists (the map got smaller) shows the last level.
+  _pages = foldPages(children, width, height);
+  const depth = Math.min(Math.max(0, Math.floor(S.tmMoreDepth) || 0), _pages.length - 1);
+  S.tmMoreDepth = depth;
+  const cells = pageCells(_pages[depth], width, height);
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width',  width);
@@ -199,14 +217,21 @@ function _render() {
   svg.appendChild(defs);
 
   for (const cell of cells) {
-    const { node, x, y, w, h } = cell;
-    const pct  = (node.size / totalSize) * 100;
-    const tier = pct >= 50 ? 1 : pct >= 20 ? 2 : pct >= 5 ? 3 : 4;
+    const { node, more, x, y, w, h } = cell;
+    const bytes = more ? more.bytes : node.size;
+    const pct   = (bytes / totalSize) * 100;
+    const tier  = pct >= 50 ? 1 : pct >= 20 ? 2 : pct >= 5 ? 3 : 4;
 
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.classList.add('tm-cell', `tm-t${tier}`);
-    if (!node.isDir) g.classList.add('is-file');
-    if (isIncomplete(node)) g.classList.add('is-incomplete');
+    if (more) {
+      // Not an entry: no tier colour, no file or folder classes.
+      g.classList.add('tm-cell', 'tm-more');
+      if (more.incomplete) g.classList.add('is-incomplete');
+    } else {
+      g.classList.add('tm-cell', `tm-t${tier}`);
+      if (!node.isDir) g.classList.add('is-file');
+      if (isIncomplete(node)) g.classList.add('is-incomplete');
+    }
 
     const GAP  = 1.5;
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -215,19 +240,20 @@ function _render() {
     rect.setAttribute('width',  Math.max(0, w - GAP * 2));
     rect.setAttribute('height', Math.max(0, h - GAP * 2));
     rect.setAttribute('rx', 4);
-    rect.setAttribute('fill', `url(#tm-g${tier})`);
+    if (!more) rect.setAttribute('fill', `url(#tm-g${tier})`);
     g.appendChild(rect);
 
     const cx = x + w / 2, cy = y + h / 2;
     const showName = w > 52 && h > 26;
     const showSize = w > 60 && h > 46;
+    const label = more ? `${more.count.toLocaleString('en-US')} more` : markLabel(node.name, node);
 
     if (showName) {
       const nameEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       nameEl.classList.add('tm-name');
       nameEl.setAttribute('x', cx);
       nameEl.setAttribute('y', showSize ? cy - 9 : cy);
-      nameEl.textContent = _truncate(markLabel(node.name, node), w, 12.5);
+      nameEl.textContent = _truncate(label, w, 12.5);
       g.appendChild(nameEl);
     }
     if (showSize) {
@@ -235,11 +261,17 @@ function _render() {
       sizeEl.classList.add('tm-size');
       sizeEl.setAttribute('x', cx);
       sizeEl.setAttribute('y', cy + 10);
-      sizeEl.textContent = fmt(node.size);
+      sizeEl.textContent = fmt(bytes);
       g.appendChild(sizeEl);
     }
 
-    if (node.isDir && node.children && node.children.length) {
+    if (more) {
+      g.addEventListener('click', e => {
+        if (_isPanning || e.detail > 1) return; // not while panning; the second click of a double-click is ignored
+        _goToLevel(S.tmMoreDepth + 1);
+        e.stopPropagation();
+      });
+    } else if (node.isDir && node.children && node.children.length) {
       g.addEventListener('click', e => {
         if (_isPanning) return; // suppress click if user was panning
         _drillTo(node);
@@ -250,16 +282,20 @@ function _render() {
     g.addEventListener('contextmenu', e => {
       _isPanning = false; _panStart = null;   // a right-click is never a pan
       hideItemTip();
-      chartContextMenu(e, node);
+      // The more tile is no entry, and the menu has Delete: it gets no menu at all.
+      chartContextMenu(e, more ? null : node);
     });
 
     // Full name on hover: the label on the tile is shortened to fit, or hidden on small tiles.
-    const tip = {
-      name: markLabel(node.name, node),
-      meta: `${fmt(node.size)} · ${pct >= 0.1 ? pct.toFixed(1) : '<0.1'}%` +
-            (node.isDir && node.files != null ? ` · ${node.files.toLocaleString()} files` : ''),
-      path: node.path,
-    };
+    const share = `${pct >= 0.1 ? pct.toFixed(1) : '<0.1'}%`;
+    const tip = more
+      ? { name: label, meta: `${fmt(bytes)} · ${share}`, path: '' }
+      : {
+        name: label,
+        meta: `${fmt(bytes)} · ${share}` +
+              (node.isDir && node.files != null ? ` · ${node.files.toLocaleString()} files` : ''),
+        path: node.path,
+      };
     g.addEventListener('mouseenter', e => { if (!_isPanning) showItemTip(e, tip); });
     g.addEventListener('mousemove',  e => { if (_isPanning) hideItemTip(); else moveItemTip(e); });
     g.addEventListener('mouseleave', hideItemTip);
@@ -523,6 +559,136 @@ function _squarify(items, x, y, w, h, result) {
 }
 
 export { _squarify as squarify };
+
+// ── Pages: entries too small to draw go into a "more" tile ────────────────────
+// Every final-treemap tile is drawn GAP px smaller on each side, so a cell thinner than a few px shows as
+// nothing while its area stays reserved. A cell is fine ("ok") when its short side is at least
+// MORE_MIN_SIDE px. A folder's sized entries are split into pages: a page shows the biggest entries
+// (a prefix in size order) that fit and one "more" strip for the rest; the rest is the next page, and so on
+// until nothing is left. Every page shows at least one entry, so every entry is on some page. A page that
+// cannot have a strip (see _stripThickness) shows everything that is left, in the plain layout.
+export const MORE_MIN_SIDE = 16;
+// The more strip is at least this thick. On a wide map (a strip standing at the end of the long side) its
+// thickness is also its text width, so it is raised to the width the whole label needs (_labelWidth).
+export const MORE_STRIP_MIN = 56;
+
+// Width in px that `chars` characters need on a tile: the estimate _truncate keeps characters by
+// (16 px of padding, 12.5 px text at 0.6 em a character), plus one px against rounding.
+const LABEL_FONT = 12.5;
+// The strip is sized so the plain tile rules (w > 60 && h > 46, and _truncate) show the whole label and the size.
+const _labelWidth = chars => Math.ceil(16 + chars * LABEL_FONT * 0.6) + 1;
+// Characters of the longer of the more tile's two lines: "<count> more" and the size.
+const _labelChars = (count, bytes) => Math.max(`${count.toLocaleString('en-US')} more`.length, fmt(bytes).length);
+
+const _okCell = c => Math.min(c.w, c.h) >= MORE_MIN_SIDE - 1e-9;
+
+// A map smaller than this keeps the plain layout: there is no room for a strip next to anything.
+const _tooSmallToFold = (width, height) =>
+  Math.min(width, height) < MORE_STRIP_MIN || Math.max(width, height) < 3 * MORE_STRIP_MIN;
+
+// Cells of `nodes` (size descending, sizes above 0) in the rectangle, areas proportional to the sizes.
+function _layoutNodes(nodes, x, y, w, h, layout) {
+  const total = nodes.reduce((s, n) => s + n.size, 0);
+  const items = nodes.map(n => ({ node: n, area: (n.size / total) * w * h }));
+  const cells = [];
+  layout(items, x, y, w, h, cells);
+  return cells;
+}
+
+// The rectangle of the shown entries and the strip of the more tile, for a strip `thick` px thick at the
+// end of the long side.
+function _split(width, height, thick) {
+  return width >= height
+    ? { shown: { x: 0, y: 0, w: width - thick, h: height }, strip: { x: width - thick, y: 0, w: thick, h: height } }
+    : { shown: { x: 0, y: 0, w: width, h: height - thick }, strip: { x: 0, y: height - thick, w: width, h: thick } };
+}
+
+// How thick the strip is for a page of `pageBytes` of which `count` entries with `restBytes` are folded:
+// in proportion to the folded bytes (`proportional`) or just the minimum, and never thinner than
+// MORE_STRIP_MIN, nor, on a wide map, than the whole label needs. A tall map's strip is as wide as the map,
+// so when the map is narrower than the label there is no strip: null.
+function _stripThickness(pageBytes, count, restBytes, width, height, proportional) {
+  const need = _labelWidth(_labelChars(count, restBytes));
+  const wide = width >= height;
+  if (!wide && width < need) return null;
+  const least = wide ? Math.max(MORE_STRIP_MIN, need) : MORE_STRIP_MIN;
+  return proportional ? Math.max(least, (restBytes / pageBytes) * Math.max(width, height)) : least;
+}
+
+// Splits `nodes` (sizes finite and above 0) into pages of { shown, rest, thick } for a map of width x height
+// px; `thick` is the strip's thickness (pageCells uses it, so a page is laid out as it was measured).
+// Page i + 1 holds exactly what page i left over; the last page has nothing left over.
+// `layout` is the squarify function (a parameter only so a test can count its calls).
+export function foldPages(nodes, width, height, layout = _squarify) {
+  const sorted = [...nodes].sort((a, b) => b.size - a.size);   // stable: ties keep the input order
+  if (!sorted.length) return [];
+  if (_tooSmallToFold(width, height)) return [{ shown: sorted, rest: [] }];
+
+  // One layout call never gets more entries than could each have a MORE_MIN_SIDE square: the rest of the
+  // page goes to the more tile without being laid out. That keeps thousands of entries cheap.
+  const cap = Math.max(1, Math.floor((width * height) / (MORE_MIN_SIDE * MORE_MIN_SIDE)));
+  const pages = [];
+  let left = sorted;
+  while (left.length) {
+    if (left.length <= cap && _layoutNodes(left, 0, 0, width, height, layout).every(_okCell)) {
+      pages.push({ shown: left, rest: [] });
+      break;
+    }
+    const pageBytes = left.reduce((s, n) => s + n.size, 0);
+    // restBytes[k] = bytes of left[k..]; shownBytes of the first k = pageBytes - restBytes[k].
+    const restBytes = new Array(left.length + 1).fill(0);
+    for (let i = left.length - 1; i >= 0; i--) restBytes[i] = restBytes[i + 1] + left[i].size;
+    // A k (1..cap) whose first k entries all fit beside the strip, found by binary search. The test is not
+    // monotone in k, so the k found fits but is not always the largest that does. The strip is proportional
+    // to the folded bytes; when that leaves no room for even one entry, it keeps its minimum thickness instead.
+    const thickFor = (k, proportional) =>
+      _stripThickness(pageBytes, left.length - k, restBytes[k], width, height, proportional);
+    const fits = (k, proportional) => {
+      const thick = thickFor(k, proportional);
+      if (thick === null) return false;
+      const r = _split(width, height, thick).shown;
+      if (Math.min(r.w, r.h) < MORE_MIN_SIDE) return false;
+      return _layoutNodes(left.slice(0, k), r.x, r.y, r.w, r.h, layout).every(_okCell);
+    };
+    const top = Math.min(cap, left.length - 1);   // k == left.length would leave no more tile: handled above
+    let k = 0, thick = 0;
+    for (const mode of [true, false]) {
+      if (!(top >= 1 && fits(1, mode))) continue;
+      let lo = 1, hi = top;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (fits(mid, mode)) lo = mid; else hi = mid - 1;
+      }
+      k = lo; thick = thickFor(lo, mode);
+      break;
+    }
+    if (!k) {   // no strip leaves room for an entry (or the map is narrower than the label): show it all, plain
+      pages.push({ shown: left, rest: [] });
+      break;
+    }
+    pages.push({ shown: left.slice(0, k), rest: left.slice(k), thick });
+    left = left.slice(k);
+  }
+  return pages;
+}
+
+// Cells of one page: { node, more, x, y, w, h } for each shown entry, then the more tile ({ node: null,
+// more: { count, bytes, incomplete } }) when the page has a rest.
+export function pageCells(page, width, height, layout = _squarify) {
+  const rest = page.rest;
+  if (!rest.length) {
+    return _layoutNodes(page.shown, 0, 0, width, height, layout).map(c => ({ ...c, more: null }));
+  }
+  const restBytes  = rest.reduce((s, n) => s + n.size, 0);
+  const { shown, strip } = _split(width, height, page.thick);
+  const cells = _layoutNodes(page.shown, shown.x, shown.y, shown.w, shown.h, layout).map(c => ({ ...c, more: null }));
+  cells.push({
+    node: null,
+    more: { count: rest.length, bytes: restBytes, incomplete: rest.some(isIncomplete) },
+    ...strip,
+  });
+  return cells;
+}
 
 function _worst(row, side) {
   if (!row.length || side <= 0) return Infinity;
