@@ -45,16 +45,27 @@ class FakeEl {
     return e;
   }
 }
+const docListeners = {};
 globalThis.document = {
-  createElement: t => new FakeEl(t), createElementNS: (ns, t) => new FakeEl(t), getElementById: () => null, addEventListener() {},
+  createElement: t => new FakeEl(t), createElementNS: (ns, t) => new FakeEl(t), getElementById: () => null,
+  addEventListener(type, fn) { (docListeners[type] ??= []).push(fn); },
 };
 globalThis.window = { innerWidth: 1000, innerHeight: 800, dt: { trackEvent() {} } };
 globalThis.sessionStorage = { setItem() {}, getItem() {} };
-globalThis.ResizeObserver = class { constructor() {} observe() {} };
+const observers = [];
+globalThis.ResizeObserver = class { constructor(cb) { observers.push(cb); } observe() {} };
 
-let tm;
+let tm, nav, el, S, fmt;
 test.before(async () => {
+  S = (await import(STUBS + 'state.js')).S;
+  el = (await import(STUBS + 'elements.js')).el;
+  fmt = (await import(STUBS + 'format.js')).fmt;
   tm = await import(JS + 'treemap.js');
+  nav = await import(JS + 'chartNav.js');
+  // The zoom and pan listeners attach to the container once, so every test reuses this one.
+  el.treemapContainer = new FakeEl('div');
+  el.treemapContainer.getBoundingClientRect = function () { return this.rect; };
+  tm.setupTreemap();
 });
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -229,4 +240,246 @@ test('row 9: 100,000 equal entries: bounded work per layout call', () => {
   assert.ok(sizes.length > 0 && Math.max(...sizes) <= cap, `largest call ${Math.max(...sizes)}`);
   assert.ok(ms < 2000, `${ms} ms`);
   assertCoverage(nodes, pages);
+});
+
+// ── Task 2: drawing the page, the more tile and the pseudo crumbs ─────────────
+const walk = (n, pred, out = []) => { if (pred(n)) out.push(n); n.children.forEach(c => walk(c, pred, out)); return out; };
+const cls = c => n => n.classes.has(c);
+const group = (name, size, over = {}) => mk(name, size, { isDir: true, children: [mk(name + '-f', size)], ...over });
+const fmtN = n => n.toLocaleString('en-US');
+
+const SHOT_NODES = () => [group('big0', 20.3e6), group('big1', 20.3e6), group('big2', 20.3e6), ...rep(5000, 40e3, 'tiny')];
+// SHOT plus 20,000 more entries: at most 2,909 entries are shown per page, so this needs many pages.
+const DEEP_NODES = () => [...SHOT_NODES(), group('sub', 41e3), ...rep(20000, 1e3, 'low')];
+
+function setup(nodes, w = W0, h = H0) {
+  const root = { name: 'r', path: '/r', isDir: true, size: sumSize(nodes), children: nodes };
+  S.tree = root; S.viewPath = null; S.tmMoreDepth = 0;
+  el.treemapContainer.children = [];
+  el.treemapContainer.rect = { width: w, height: h, left: 0, top: 0 };
+  el.chartBreadcrumb = new FakeEl('div');
+  el.tooltip = new FakeEl('div'); el.tooltip.style.display = 'none';
+  el.ctxMenu = new FakeEl('div'); el.ctxMenu.style.display = 'none'; el.ctxMenu.querySelectorAll = () => [];
+  el.chartWrap = new FakeEl('div');
+  return root;
+}
+const cells = () => walk(el.treemapContainer, cls('tm-cell'));
+const moreCell = () => cells().find(cls('tm-more'));
+const textsOf = g => g.children.filter(c => c.tag === 'text').map(c => c.textContent);
+const cellNamed = name => cells().find(g => textsOf(g)[0] === name);
+// The crumbs that can be clicked (all but the current one), and the texts of all crumbs.
+const crumbEls = () => el.chartBreadcrumb.children.filter(c => c.classes.has('crumb') && !c.classes.has('current'));
+const crumbs = () => crumbEls().map(c => c.textContent);
+const labels = () => el.chartBreadcrumb.children.filter(c => !c.classes.has('crumb-sep')).map(c => c.textContent);
+const smaller = n => `${fmtN(n)} smaller items`;
+
+test('t2 row 1: the more tile is drawn with its count and size, and no tile is 0 px', () => {
+  const nodes = SHOT_NODES();
+  setup(nodes);
+  const P = tm.foldPages(nodes, W0, H0);
+  tm.renderTreemap();
+  for (const n of ['big0', 'big1', 'big2']) assert.ok(cellNamed(n), n);
+  const more = cells().filter(cls('tm-more'));
+  assert.equal(more.length, 1);
+  assert.deepEqual(textsOf(more[0]), [`${fmtN(P[0].rest.length)} more`, fmt(sumSize(P[0].rest))]);
+  for (const r of walk(el.treemapContainer, n => n.tag === 'rect')) {
+    assert.ok(r.attrs.width > 0 && r.attrs.height > 0, JSON.stringify(r.attrs));
+  }
+});
+
+test('t2 row 2: the more tile is dashed when any folded entry is incomplete', () => {
+  const nodes = SHOT_NODES();
+  setup(nodes);
+  const P = tm.foldPages(nodes, W0, H0);
+  const mid = P[0].rest[Math.floor(P[0].rest.length / 2)];
+  mid.incomplete = true;
+  try {
+    tm.renderTreemap();
+    assert.ok(moreCell().classes.has('is-incomplete'));
+  } finally { delete mid.incomplete; }
+  tm.renderTreemap();
+  assert.ok(!moreCell().classes.has('is-incomplete'));
+});
+
+test('t2 row 3: clicking the more tile opens the next level, with a crumb per level', () => {
+  const nodes = DEEP_NODES();
+  setup(nodes);
+  const P = tm.foldPages(nodes, W0, H0);
+  assert.ok(P.length >= 3, 'precondition: at least three pages');
+  tm.renderTreemap();
+  assert.deepEqual(labels(), ['r']);   // only the folder, as the current crumb
+  moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 1);
+  assert.deepEqual(crumbs(), ['r']);
+  assert.deepEqual(labels(),
+    ['r', smaller(P[0].rest.length)]);
+  assert.ok(el.chartBreadcrumb.children.at(-1).classes.has('current'));
+  moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 2);
+  assert.deepEqual(labels(),
+    ['r', smaller(P[0].rest.length), smaller(P[1].rest.length)]);
+  // A click that ends a pan does nothing.
+  el.treemapContainer.fire('mousedown', { button: 0, clientX: 10, clientY: 10 });
+  for (const fn of docListeners.mousemove) fn({ clientX: 100, clientY: 100, buttons: 1 });
+  moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 2);
+  for (const fn of docListeners.mouseup) fn({});
+});
+
+test('t2 row 4: right-click on the more tile never opens the menu and closes an open one', () => {
+  const nodes = SHOT_NODES();
+  setup(nodes);
+  tm.renderTreemap();
+  const e1 = cellNamed('big0').fire('contextmenu');
+  assert.equal(el.ctxMenu.style.display, 'block');   // null control: a folder tile shows the menu
+  assert.ok(e1.defaultPrevented);
+  const e2 = moreCell().fire('contextmenu');
+  assert.equal(el.ctxMenu.style.display, 'none');
+  assert.ok(e2.defaultPrevented);
+});
+
+test('t2 row 5: crumbs go back a level; a folder inside a level opens normally', () => {
+  const nodes = DEEP_NODES();
+  setup(nodes);
+  const P = tm.foldPages(nodes, W0, H0);
+  tm.renderTreemap();
+  moreCell().fire('click'); moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 2);
+  crumbEls()[1].fire('click');   // the first pseudo crumb
+  assert.equal(S.tmMoreDepth, 1);
+  assert.deepEqual(labels(),
+    ['r', smaller(P[0].rest.length)]);
+  moreCell().fire('click');
+  crumbEls()[0].fire('click');   // the folder crumb
+  assert.equal(S.tmMoreDepth, 0);
+  assert.deepEqual(crumbs(), []);
+  assert.equal(labels().length, 1);
+  // 'sub' is the first entry of level 1
+  moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 1);
+  // 'sub' is the only folder on level 1 and its tile is too small for a label
+  cells().find(g => !g.classes.has('tm-more') && g.listeners.click).fire('click');
+  assert.equal(S.viewPath, '/r/sub');
+  assert.equal(S.tmMoreDepth, 0);
+});
+
+test('t2 row 6: a depth past the last level is clamped and written back; entering the chart resets it', () => {
+  const nodes = SHOT_NODES();
+  setup(nodes);
+  const P = tm.foldPages(nodes, W0, H0);
+  assert.ok(P.length >= 2);
+  S.tmMoreDepth = 9;
+  tm.renderTreemap();
+  assert.equal(S.tmMoreDepth, P.length - 1);
+  assert.equal(crumbs().length, P.length - 1);   // all but the current crumb can be clicked
+  assert.equal(labels().length, P.length);
+  assert.equal(cells().some(g => textsOf(g)[0] === 'big0'), false);   // not level 0
+  tm.initTreemap();
+  assert.equal(S.tmMoreDepth, 0);
+});
+
+test('t2 row 7: resize keeps a level that still exists and drops to level 0 on a small map', () => {
+  const nodes = DEEP_NODES();
+  setup(nodes);
+  tm.renderTreemap();
+  moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 1);
+  el.treemapContainer.rect = { width: 1000, height: 500, left: 0, top: 0 };
+  observers[0]();
+  assert.equal(S.tmMoreDepth, 1);
+  assert.equal(labels().length, 2);
+  el.treemapContainer.rect = { width: 50, height: 500, left: 0, top: 0 };
+  observers[0]();
+  assert.equal(S.tmMoreDepth, 0);
+  assert.equal(labels().length, 1);
+});
+
+test('t2 row 8: the colour tier follows the share of the whole folder', () => {
+  const nodes = [...rep(20, 10e6, 'a'), ...rep(3, 20.3e6, 'b')];
+  setup(nodes);
+  tm.renderTreemap();
+  const total = sumSize(nodes);
+  const tierOf = n => { const p = n.size / total * 100; return p >= 50 ? 1 : p >= 20 ? 2 : p >= 5 ? 3 : 4; };
+  const wantCount = [0, 0, 0, 0, 0];
+  for (const n of nodes) wantCount[tierOf(n)]++;
+  for (const t of [1, 2, 3, 4]) {
+    assert.equal(cells().filter(cls(`tm-t${t}`)).length, wantCount[t], `tier ${t}`);
+  }
+  assert.ok(wantCount[3] === 3 && wantCount[4] === 20, 'precondition: the tiers differ by size');
+  const shot = SHOT_NODES();
+  setup(shot);
+  tm.renderTreemap();
+  const shotTotal = sumSize(shot);
+  assert.ok(20.3e6 / shotTotal * 100 >= 5 && 20.3e6 / shotTotal * 100 < 20, 'share of a big node is in tier 3');
+  for (const n of ['big0', 'big1', 'big2']) assert.ok(cellNamed(n).classes.has('tm-t3'), n);
+  assert.ok([...moreCell().classes].every(c => !/^tm-t\d$/.test(c)), 'the more tile has no tier');
+});
+
+test('t2 row 9: buildBreadcrumb with three arguments is unchanged', () => {
+  const box = new FakeEl('div');
+  const picked = [];
+  nav.buildBreadcrumb(box, [{ name: '', path: '/' }, { name: 'a', path: '/a' }, { name: 'b', path: '/a/b' }], n => picked.push(n.path));
+  assert.deepEqual(box.children.map(c => [c.className, c.textContent]),
+    [['crumb', '/'], ['crumb-sep', ' ›'], ['crumb', 'a'], ['crumb-sep', ' ›'], ['crumb current', 'b']]);
+  box.children[2].fire('click');
+  assert.deepEqual(picked, ['/a']);
+  nav.buildBreadcrumb(box, [{ name: 'r', path: '/r' }], () => {}, []);
+  assert.deepEqual(box.children.map(c => c.className), ['crumb current']);
+});
+
+test('t2 row 10: a name with markup is shown literally', () => {
+  const nodes = [mk('<b>x</b>', 30e6), mk('plain', 20e6)];
+  setup(nodes);
+  tm.renderTreemap();
+  const g = cells().find(c => textsOf(c)[0] === '<b>x</b>');
+  assert.ok(g);
+  assert.equal(walk(el.treemapContainer, n => n.tag === 'b').length, 0);
+  g.fire('mouseenter');
+  assert.equal(walk(el.tooltip, cls('tt-name'))[0].textContent, '<b>x</b>');
+});
+
+test('t2 row 11: a render that draws nothing leaves no pseudo crumbs and keeps the depth', () => {
+  const nodes = DEEP_NODES();
+  setup(nodes);
+  tm.renderTreemap();
+  moreCell().fire('click');
+  assert.equal(S.tmMoreDepth, 1);
+  el.treemapContainer.rect = { width: 3, height: 3, left: 0, top: 0 };
+  tm.renderTreemap();
+  assert.equal(S.tmMoreDepth, 1);
+  assert.equal(labels().length, 1);
+  el.treemapContainer.rect = { width: W0, height: H0, left: 0, top: 0 };
+  tm.renderTreemap();
+  assert.equal(S.tmMoreDepth, 1);
+  assert.equal(labels().length, 2);
+  S.tree.children = [mk('zero', 0)];
+  tm.renderTreemap();
+  assert.equal(walk(el.treemapContainer, cls('tm-empty'))[0].textContent, 'No items to display');
+  assert.equal(S.tmMoreDepth, 1);
+  assert.equal(labels().length, 1);
+});
+
+test('t2 row 12: hovering the more tile shows its count and size, without a path', () => {
+  const nodes = SHOT_NODES();
+  setup(nodes);
+  const P = tm.foldPages(nodes, W0, H0);
+  tm.renderTreemap();
+  moreCell().fire('mouseenter');
+  assert.equal(el.tooltip.style.display, 'block');
+  assert.equal(walk(el.tooltip, cls('tt-name'))[0].textContent, `${fmtN(P[0].rest.length)} more`);
+  assert.ok(walk(el.tooltip, cls('tt-meta'))[0].textContent.startsWith(fmt(sumSize(P[0].rest))));
+  assert.equal(walk(el.tooltip, cls('tt-path')).length, 0);
+  moreCell().fire('mouseleave');
+  assert.equal(el.tooltip.style.display, 'none');
+  cellNamed('big0').fire('mouseenter');   // null control: a folder tile shows its path
+  assert.equal(walk(el.tooltip, cls('tt-path'))[0].textContent, '/r/big0');
+});
+
+test('t2 row 13: right-click on the more tile with no menu open leaves the menu closed', () => {
+  setup(SHOT_NODES());
+  tm.renderTreemap();
+  assert.equal(el.ctxMenu.style.display, 'none');
+  const e = moreCell().fire('contextmenu');
+  assert.equal(el.ctxMenu.style.display, 'none');
+  assert.ok(e.defaultPrevented);
 });

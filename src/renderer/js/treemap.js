@@ -7,6 +7,7 @@ import { resolveChain, setViewPath, buildBreadcrumb, chartContextMenu } from './
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let _root   = null;   // node currently displayed (resolved from S.viewPath on every render)
+let _pages  = [];     // the folder's pages of entries (see foldPages); [] when the last render drew nothing
 
 // ── Zoom / Pan state ──────────────────────────────────────────────────────────
 let _zoom      = { scale: 1, tx: 0, ty: 0 };
@@ -28,6 +29,7 @@ export function setupTreemap() {
     if (el.chartWrap.style.display !== 'none') {
       _resetZoom(false);
       _render();
+      if (S.tree) _buildBreadcrumb();   // the levels may have changed with the size
     }
   }).observe(el.treemapContainer);
 
@@ -36,6 +38,7 @@ export function setupTreemap() {
 
 // Called when the treemap is (re)entered: zoom starts fresh, the folder comes from S.viewPath.
 export function initTreemap() {
+  S.tmMoreDepth = 0;
   _resetZoom(false);
 }
 
@@ -129,12 +132,25 @@ function _setupZoom() {
 function _drillTo(node) {
   _resetZoom(false);
   setViewPath(node.path);
+  S.tmMoreDepth = 0;
+  renderTreemap();
+}
+
+// Shows level `depth` of the current folder (0 = its largest entries; each "N more" tile opens the next one).
+function _goToLevel(depth) {
+  _resetZoom(false);
+  S.tmMoreDepth = depth;
   renderTreemap();
 }
 
 // ── Breadcrumb ────────────────────────────────────────────────────────────────
+// After the folder chain come the levels of smaller items that were opened, so each one can be left again.
 function _buildBreadcrumb() {
-  buildBreadcrumb(el.chartBreadcrumb, resolveChain(), _drillTo);
+  const levels = [];
+  for (let d = 1; d <= S.tmMoreDepth && d <= _pages.length - 1; d++) {
+    levels.push({ name: `${_pages[d - 1].rest.length.toLocaleString('en-US')} smaller items`, onPick: () => _goToLevel(d) });
+  }
+  buildBreadcrumb(el.chartBreadcrumb, resolveChain(), _drillTo, levels);
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
@@ -153,6 +169,7 @@ function _render() {
   if (!S.tree) { if (S.scanning && S.liveTree) renderLive(S.liveTree); return; }
   const container = el.treemapContainer;
   container.innerHTML = '';
+  _pages = [];   // nothing is drawn yet (and nothing is, on an early return)
   hideItemTip();   // the hovered tile may be gone without a mouseleave
   resetLive();   // the container no longer holds the live svg
   const chain = resolveChain();
@@ -173,14 +190,13 @@ function _render() {
   }
 
   const totalSize = children.reduce((s, n) => s + n.size, 0);
-  const totalArea = width * height;
 
-  const items = children
-    .sort((a, b) => b.size - a.size)
-    .map(n => ({ node: n, area: (n.size / totalSize) * totalArea }));
-
-  const cells = [];
-  _squarify(items, 0, 0, width, height, cells);
+  // Entries too small to draw go into a "more" tile; a level shows the next page of them. A depth that no
+  // longer exists (the map got smaller) shows the last level.
+  _pages = foldPages(children, width, height);
+  const depth = Math.min(Math.max(0, Math.floor(S.tmMoreDepth) || 0), _pages.length - 1);
+  S.tmMoreDepth = depth;
+  const cells = pageCells(_pages[depth], width, height);
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width',  width);
@@ -199,14 +215,21 @@ function _render() {
   svg.appendChild(defs);
 
   for (const cell of cells) {
-    const { node, x, y, w, h } = cell;
-    const pct  = (node.size / totalSize) * 100;
-    const tier = pct >= 50 ? 1 : pct >= 20 ? 2 : pct >= 5 ? 3 : 4;
+    const { node, more, x, y, w, h } = cell;
+    const bytes = more ? more.bytes : node.size;
+    const pct   = (bytes / totalSize) * 100;
+    const tier  = pct >= 50 ? 1 : pct >= 20 ? 2 : pct >= 5 ? 3 : 4;
 
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.classList.add('tm-cell', `tm-t${tier}`);
-    if (!node.isDir) g.classList.add('is-file');
-    if (isIncomplete(node)) g.classList.add('is-incomplete');
+    if (more) {
+      // Not an entry: no tier colour, no file or folder classes.
+      g.classList.add('tm-cell', 'tm-more');
+      if (more.incomplete) g.classList.add('is-incomplete');
+    } else {
+      g.classList.add('tm-cell', `tm-t${tier}`);
+      if (!node.isDir) g.classList.add('is-file');
+      if (isIncomplete(node)) g.classList.add('is-incomplete');
+    }
 
     const GAP  = 1.5;
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -215,19 +238,20 @@ function _render() {
     rect.setAttribute('width',  Math.max(0, w - GAP * 2));
     rect.setAttribute('height', Math.max(0, h - GAP * 2));
     rect.setAttribute('rx', 4);
-    rect.setAttribute('fill', `url(#tm-g${tier})`);
+    if (!more) rect.setAttribute('fill', `url(#tm-g${tier})`);
     g.appendChild(rect);
 
     const cx = x + w / 2, cy = y + h / 2;
     const showName = w > 52 && h > 26;
     const showSize = w > 60 && h > 46;
+    const label = more ? `${more.count.toLocaleString('en-US')} more` : markLabel(node.name, node);
 
     if (showName) {
       const nameEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       nameEl.classList.add('tm-name');
       nameEl.setAttribute('x', cx);
       nameEl.setAttribute('y', showSize ? cy - 9 : cy);
-      nameEl.textContent = _truncate(markLabel(node.name, node), w, 12.5);
+      nameEl.textContent = _truncate(label, w, 12.5);
       g.appendChild(nameEl);
     }
     if (showSize) {
@@ -235,11 +259,17 @@ function _render() {
       sizeEl.classList.add('tm-size');
       sizeEl.setAttribute('x', cx);
       sizeEl.setAttribute('y', cy + 10);
-      sizeEl.textContent = fmt(node.size);
+      sizeEl.textContent = fmt(bytes);
       g.appendChild(sizeEl);
     }
 
-    if (node.isDir && node.children && node.children.length) {
+    if (more) {
+      g.addEventListener('click', e => {
+        if (_isPanning) return; // suppress click if user was panning
+        _goToLevel(S.tmMoreDepth + 1);
+        e.stopPropagation();
+      });
+    } else if (node.isDir && node.children && node.children.length) {
       g.addEventListener('click', e => {
         if (_isPanning) return; // suppress click if user was panning
         _drillTo(node);
@@ -250,16 +280,20 @@ function _render() {
     g.addEventListener('contextmenu', e => {
       _isPanning = false; _panStart = null;   // a right-click is never a pan
       hideItemTip();
-      chartContextMenu(e, node);
+      // The more tile is no entry, and the menu has Delete: it gets no menu at all.
+      chartContextMenu(e, more ? null : node);
     });
 
     // Full name on hover: the label on the tile is shortened to fit, or hidden on small tiles.
-    const tip = {
-      name: markLabel(node.name, node),
-      meta: `${fmt(node.size)} · ${pct >= 0.1 ? pct.toFixed(1) : '<0.1'}%` +
-            (node.isDir && node.files != null ? ` · ${node.files.toLocaleString()} files` : ''),
-      path: node.path,
-    };
+    const share = `${pct >= 0.1 ? pct.toFixed(1) : '<0.1'}%`;
+    const tip = more
+      ? { name: label, meta: `${fmt(bytes)} · ${share}`, path: '' }
+      : {
+        name: label,
+        meta: `${fmt(bytes)} · ${share}` +
+              (node.isDir && node.files != null ? ` · ${node.files.toLocaleString()} files` : ''),
+        path: node.path,
+      };
     g.addEventListener('mouseenter', e => { if (!_isPanning) showItemTip(e, tip); });
     g.addEventListener('mousemove',  e => { if (_isPanning) hideItemTip(); else moveItemTip(e); });
     g.addEventListener('mouseleave', hideItemTip);
