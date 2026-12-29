@@ -524,6 +524,116 @@ function _squarify(items, x, y, w, h, result) {
 
 export { _squarify as squarify };
 
+// ── Pages: entries too small to draw go into a "more" tile ────────────────────
+// Every final-treemap tile is drawn GAP px smaller on each side, so a cell thinner than a few px shows as
+// nothing while its area stays reserved. A cell is fine ("ok") when its short side is at least
+// MORE_MIN_SIDE px. A folder's sized entries are split into pages: a page shows the largest entries
+// that fit and one "more" strip for the rest; the rest is the next page, and so on until nothing is left.
+// Every page shows at least one entry, so every entry is on some page.
+export const MORE_MIN_SIDE = 16;
+// The more strip is at least this thick, so it always has room for its label.
+export const MORE_STRIP_MIN = 56;
+
+const _okCell = c => Math.min(c.w, c.h) >= MORE_MIN_SIDE - 1e-9;
+
+// A map smaller than this keeps the plain layout: there is no room for a strip next to anything.
+const _tooSmallToFold = (width, height) =>
+  Math.min(width, height) < MORE_STRIP_MIN || Math.max(width, height) < 3 * MORE_STRIP_MIN;
+
+// Cells of `nodes` (size descending, sizes above 0) in the rectangle, areas proportional to the sizes.
+function _layoutNodes(nodes, x, y, w, h, layout) {
+  const total = nodes.reduce((s, n) => s + n.size, 0);
+  const items = nodes.map(n => ({ node: n, area: (n.size / total) * w * h }));
+  const cells = [];
+  layout(items, x, y, w, h, cells);
+  return cells;
+}
+
+// The rectangle of the shown entries and the strip of the more tile, for a strip `thick` px thick at the
+// end of the long side.
+function _split(width, height, thick) {
+  return width >= height
+    ? { shown: { x: 0, y: 0, w: width - thick, h: height }, strip: { x: width - thick, y: 0, w: thick, h: height } }
+    : { shown: { x: 0, y: 0, w: width, h: height - thick }, strip: { x: 0, y: height - thick, w: width, h: thick } };
+}
+
+// How thick the strip is for a page of `pageBytes` of which `restBytes` are folded: in proportion to the
+// folded bytes, but never thinner than MORE_STRIP_MIN.
+const _thickness = (pageBytes, restBytes, longSide) =>
+  Math.max(MORE_STRIP_MIN, (restBytes / pageBytes) * longSide);
+
+// Splits `nodes` (sizes above 0) into pages of { shown, rest } for a map of width x height px.
+// Page i + 1 holds exactly what page i left over; the last page has nothing left over.
+// `layout` is the squarify function (a parameter only so a test can count its calls).
+export function foldPages(nodes, width, height, layout = _squarify) {
+  const sorted = [...nodes].sort((a, b) => b.size - a.size);   // stable: ties keep the input order
+  if (!sorted.length) return [];
+  if (_tooSmallToFold(width, height)) return [{ shown: sorted, rest: [] }];
+
+  // One layout call never gets more entries than could each have a MORE_MIN_SIDE square: the rest of the
+  // page goes to the more tile without being laid out. That keeps thousands of entries cheap.
+  const cap = Math.max(1, Math.floor((width * height) / (MORE_MIN_SIDE * MORE_MIN_SIDE)));
+  const long = Math.max(width, height);
+  const pages = [];
+  let left = sorted;
+  while (left.length) {
+    if (left.length <= cap && _layoutNodes(left, 0, 0, width, height, layout).every(_okCell)) {
+      pages.push({ shown: left, rest: [] });
+      break;
+    }
+    const pageBytes = left.reduce((s, n) => s + n.size, 0);
+    // restBytes[k] = bytes of left[k..]; shownBytes of the first k = pageBytes - restBytes[k].
+    const restBytes = new Array(left.length + 1).fill(0);
+    for (let i = left.length - 1; i >= 0; i--) restBytes[i] = restBytes[i + 1] + left[i].size;
+    // The largest k (1..cap) whose first k entries all fit beside the strip. The strip is proportional to the
+    // folded bytes; when that leaves no room for even one entry, it keeps its minimum thickness instead.
+    const fits = (k, proportional) => {
+      const thick = proportional ? _thickness(pageBytes, restBytes[k], long) : MORE_STRIP_MIN;
+      const r = _split(width, height, thick).shown;
+      if (Math.min(r.w, r.h) < MORE_MIN_SIDE) return false;
+      return _layoutNodes(left.slice(0, k), r.x, r.y, r.w, r.h, layout).every(_okCell);
+    };
+    const top = Math.min(cap, left.length - 1);   // k == left.length would leave no more tile: handled above
+    let k = 0, proportional = true;
+    for (const mode of [true, false]) {
+      if (!(top >= 1 && fits(1, mode))) continue;
+      let lo = 1, hi = top;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (fits(mid, mode)) lo = mid; else hi = mid - 1;
+      }
+      k = lo; proportional = mode;
+      break;
+    }
+    if (!k) k = 1;   // not reachable on a map past the size guard; keeps the loop moving anyway
+    pages.push({ shown: left.slice(0, k), rest: left.slice(k), proportional });
+    left = left.slice(k);
+  }
+  return pages;
+}
+
+// Cells of one page: { node, more, x, y, w, h } for each shown entry, then the more tile ({ node: null,
+// more: { count, bytes, incomplete } }) when the page has a rest.
+export function pageCells(page, width, height, layout = _squarify) {
+  const rest = page.rest;
+  if (!rest.length) {
+    return _layoutNodes(page.shown, 0, 0, width, height, layout).map(c => ({ ...c, more: null }));
+  }
+  const shownBytes = page.shown.reduce((s, n) => s + n.size, 0);
+  const restBytes  = rest.reduce((s, n) => s + n.size, 0);
+  const thick = page.proportional === false
+    ? MORE_STRIP_MIN
+    : _thickness(shownBytes + restBytes, restBytes, Math.max(width, height));
+  const { shown, strip } = _split(width, height, thick);
+  const cells = _layoutNodes(page.shown, shown.x, shown.y, shown.w, shown.h, layout).map(c => ({ ...c, more: null }));
+  cells.push({
+    node: null,
+    more: { count: rest.length, bytes: restBytes, incomplete: rest.some(isIncomplete) },
+    ...strip,
+  });
+  return cells;
+}
+
 function _worst(row, side) {
   if (!row.length || side <= 0) return Infinity;
   const total = row.reduce((s, i) => s + i.area, 0);
