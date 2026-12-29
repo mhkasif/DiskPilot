@@ -327,7 +327,9 @@ test('t2 row 3: clicking the more tile opens the next level, with a crumb per le
   assert.equal(S.tmMoreDepth, 2);
   assert.deepEqual(labels(),
     ['r', smaller(P[0].rest.length), smaller(P[1].rest.length)]);
-  // A click that ends a pan does nothing.
+  // Known-open: this guard is not reached in the real event order. In a browser mouseup clears the pan flag
+  // before click fires (same as for folder tiles), so a click that ends a pan does act. This test fires click
+  // while the flag is still set and so only pins the handler's own check.
   el.treemapContainer.fire('mousedown', { button: 0, clientX: 10, clientY: 10 });
   for (const fn of docListeners.mousemove) fn({ clientX: 100, clientY: 100, buttons: 1 });
   moreCell().fire('click');
@@ -710,4 +712,81 @@ test('fix F5: a double-click on the more tile opens one level, not two', () => {
   assert.equal(S.tmMoreDepth, 1);
   moreCell().fire('click', { detail: 1 });
   assert.equal(S.tmMoreDepth, 2);
+});
+
+// ── fix round 3 ───────────────────────────────────────────────────────────────
+test('fix 3 F1: sizes too large to add up are not drawn, and the render stays fast', () => {
+  const normal = () => [mk('a', 100), mk('b', 50), mk('c', 20)];
+  const noBadAttrs = () => {
+    for (const n of walk(el.treemapContainer, () => true)) {
+      for (const [k, v] of Object.entries(n.attrs)) assert.ok(!/NaN|Infinity/.test(String(v)), `${n.tag} ${k}=${v}`);
+    }
+  };
+  const huge = [...rep(20000, 1e308, 'huge'), ...normal()];
+  const root = setup(normal());
+  root.children = huge;
+  const t0 = Date.now();
+  tm.renderTreemap();
+  const ms = Date.now() - t0;
+  assert.ok(ms < 2000, `${ms} ms`);
+  noBadAttrs();
+  assert.deepEqual(cells().map(g => textsOf(g)[0]).sort(), ['a', 'b', 'c']);
+  // Null control: the same count with normal sizes is drawn (folded) in the same time.
+  const root2 = setup(normal());
+  root2.children = [...rep(20000, 1e3, 'ok'), mk('a', 5e6), mk('b', 2e6), mk('c', 1e6)];
+  const t1 = Date.now();
+  tm.renderTreemap();
+  const ms2 = Date.now() - t1;
+  assert.ok(ms2 < 2000, `${ms2} ms`);
+  noBadAttrs();
+  assert.ok(moreCell(), 'control: the normal entries are folded into a more tile');
+  assert.ok(cellNamed('a'), 'control: the biggest normal entry is drawn');
+});
+
+test('fix 3 F2: a resize during a live scan started from another chart re-lays the live tiles', () => {
+  const live = { liveRoot: '/r', children: [{ name: 'a', bytes: 100, state: 'done' }, { name: 'b', bytes: 50, state: 'done' }] };
+  const liveRect = () => walk(el.treemapContainer, cls('tm-live'))[0].children[0];
+  try {
+    // Live: no final tree, a scan running, the bar chart is the current view.
+    setup([mk('a', 1)]);
+    S.tree = null; S.scanning = true; S.rootPath = '/r'; S.liveTree = live; S.currentView = 'barchart';
+    tm.resetLive();
+    el.chartWrap.style.display = 'flex';
+    tm.renderLive(live);
+    const before = liveRect().attrs.width;
+    el.treemapContainer.rect = { width: 400, height: 300, left: 0, top: 0 };
+    observers[0]();
+    assert.notEqual(liveRect().attrs.width, before, 'the live tile was laid out again');
+    assert.equal(walk(el.treemapContainer, n => n.tag === 'svg')[0].attrs.width, 400);
+    // Null control: with a final tree the same resize in the bar chart view does nothing.
+    S.scanning = false; S.liveTree = null;
+    setup([mk('a', 100), mk('b', 50)]);
+    S.currentView = 'treemap';
+    el.chartWrap.style.display = 'flex';
+    tm.renderTreemap();
+    const svg0 = walk(el.treemapContainer, n => n.tag === 'svg')[0];
+    S.currentView = 'barchart';
+    el.treemapContainer.rect = { width: 400, height: 300, left: 0, top: 0 };
+    observers[0]();
+    assert.equal(svg0.attrs.width, W0, 'the svg is untouched');
+    assert.ok(walk(el.treemapContainer, n => n.tag === 'svg')[0] === svg0, 'and still the same svg');
+  } finally { S.currentView = 'tree'; S.scanning = false; S.liveTree = null; tm.resetLive(); }
+});
+
+test('fix 3 G-top-minus-one: a page that shows every entry never carries a strip, and all cells fit', () => {
+  // Found by fuzz: with the bound at left.length instead of left.length - 1, page 0 took all 44 entries with an
+  // empty rest and a strip thickness, and was then drawn plain over the whole map with cells under the minimum.
+  const sizes = [531, 497, 139, 941, 453, 322, 969, 594, 546, 712, 516, 302, 802, 673, 491, 307, 766, 690, 156, 242, 165, 178,
+    648, 449, 310, 599, 502, 356, 676, 332, 381, 104, 293, 612, 291, 885, 844, 126, 781, 689, 605, 90, 910, 415];
+  const nodes = sizes.map((s, i) => mk('n' + i, s));
+  const pages = tm.foldPages(nodes, 249, 684);
+  assertCoverage(nodes, pages);
+  assertAllOk(pages, 249, 684);
+  for (const p of pages) {
+    if (p.rest.length === 0) continue;
+    const more = tm.pageCells(p, 249, 684).find(c => c.more);
+    assert.ok(more && more.more.count > 0, 'a page with a rest has a more tile of count > 0');
+  }
+  assert.ok(pages.every(p => p.rest.length > 0 || p.thick === undefined), 'a last page has no strip thickness');
+  assert.ok(pages.length >= 2, 'precondition: the entries need more than one page');
 });

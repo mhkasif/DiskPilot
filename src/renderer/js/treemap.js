@@ -182,7 +182,7 @@ function _render() {
   const { width, height } = container.getBoundingClientRect();
   if (!_root || width < 4 || height < 4) return;
 
-  const children = (_root.children || []).filter(n => Number.isFinite(n.size) && n.size > 0);
+  const children = (_root.children || []).filter(n => Number.isFinite(n.size) && n.size > 0 && n.size <= Number.MAX_SAFE_INTEGER);
   if (!children.length) {
     const msg = document.createElement('div');
     msg.className   = 'tm-empty';
