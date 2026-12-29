@@ -556,6 +556,26 @@ test('fix F1 (d): null control: SHOT keeps its proportional strip and its label'
   assert.ok(more.w > 500, 'precondition: far above the minimum, so the label rule does not change it');
 });
 
+// The size line can be longer than the count line: the strip is as wide as the longer of the two.
+test('fix round 2: a long size text next to a short count sets the minimum strip width', () => {
+  const nodes = [mk('huge', 1e12), ...rep(3, 1e8, 's')];
+  const P = tm.foldPages(nodes, W0, H0);
+  const restBytes = sumSize(P[0].rest);
+  const countLine = `${fmtN(P[0].rest.length)} more`;
+  assert.equal(P[0].rest.length, 3, 'precondition: three entries are folded');
+  assert.ok(fmt(restBytes).length > countLine.length, `precondition: size text ${fmt(restBytes)} is longer than ${countLine}`);
+  const need = Math.ceil(16 + fmt(restBytes).length * 12.5 * 0.6) + 1;   // the width formula, written out again
+  assert.ok(need > 56 && need > Math.ceil(16 + countLine.length * 12.5 * 0.6) + 1, 'precondition: the size line decides the width');
+  assert.ok(restBytes / sumSize(nodes) * W0 < need, 'precondition: the proportional strip is below the label width');
+  const strip = tm.pageCells(P[0], W0, H0).find(c => c.more);
+  assert.ok(strip.w >= need, `strip ${strip.w} is thinner than the ${need} px the size line needs`);
+  assert.ok(near(strip.w, need, 1e-9), 'the strip is exactly at that minimum');
+  setup(nodes, W0, H0); tm.renderTreemap();
+  const size = textOfClass(moreCell(), 'tm-size');
+  assert.equal(size.textContent, fmt(restBytes));
+  assert.ok(fitsTile(size.textContent, moreCell()), 'the size text would be cut');
+});
+
 // The shown set of every page is covered, every cell with a more tile next to it is ok, and the label fits.
 function assertPagesWhole(nodes, W, H) {
   const pages = tm.foldPages(nodes, W, H);

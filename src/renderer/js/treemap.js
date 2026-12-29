@@ -245,7 +245,7 @@ function _render() {
 
     const cx = x + w / 2, cy = y + h / 2;
     const showName = w > 52 && h > 26;
-    const showSize = more ? showName : (w > 60 && h > 46);   // the more tile always has room for both lines
+    const showSize = w > 60 && h > 46;
     const label = more ? `${more.count.toLocaleString('en-US')} more` : markLabel(node.name, node);
 
     if (showName) {
@@ -253,7 +253,7 @@ function _render() {
       nameEl.classList.add('tm-name');
       nameEl.setAttribute('x', cx);
       nameEl.setAttribute('y', showSize ? cy - 9 : cy);
-      nameEl.textContent = more ? label : _truncate(label, w, 12.5);   // the strip is sized to hold the whole label
+      nameEl.textContent = _truncate(label, w, 12.5);
       g.appendChild(nameEl);
     }
     if (showSize) {
@@ -575,6 +575,7 @@ export const MORE_STRIP_MIN = 56;
 // Width in px that `chars` characters need on a tile: the estimate _truncate keeps characters by
 // (16 px of padding, 12.5 px text at 0.6 em a character), plus one px against rounding.
 const LABEL_FONT = 12.5;
+// The strip is sized so the plain tile rules (w > 60 && h > 46, and _truncate) show the whole label and the size.
 const _labelWidth = chars => Math.ceil(16 + chars * LABEL_FONT * 0.6) + 1;
 // Characters of the longer of the more tile's two lines: "<count> more" and the size.
 const _labelChars = (count, bytes) => Math.max(`${count.toLocaleString('en-US')} more`.length, fmt(bytes).length);
